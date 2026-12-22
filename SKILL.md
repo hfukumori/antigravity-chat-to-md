@@ -71,19 +71,19 @@ Convert and incrementally update local Antigravity conversation transcripts into
 - Project/discussion overview, phase-by-phase timeline (with turn numbers), key concepts & pitfalls/lessons learned, and open issues / next steps.
 - Add cross-links to related chats or important files in `<chat-name>_files/` when relevant.
 
-## 7. Index File (`INDEX.md`) Update (Optional)
-- If an `INDEX.md` already exists in the output directory (e.g., `chats/INDEX.md`) or at the repository root (one level above `chats/`), update it after saving or updating the archive (if both exist, prefer the one in the output directory):
+## 7. Index File (`INDEX.md`)
+- Maintain an `INDEX.md` after saving or updating an archive (unless the user asks to skip it):
+  - **Location:** Use an existing `INDEX.md` in the output directory (e.g., `chats/INDEX.md`) or at the repository root (one level above `chats/`), preferring the output directory if both exist. If neither exists, create `INDEX.md` in the output directory with a clean Markdown table (Topic, Links, Tags, Summary) and a "Last Updated" date in the conversation's language.
   - **New chat:** Append a row (topic name, links to `summary` / `full`, tags, and a one-line summary) to the most appropriate existing section/table using relative paths from `INDEX.md`'s location, and update the top-level "Last Updated" date if present.
-  - **Existing chat update:** Preserve the user's manual section placement and categorization; only update links (e.g., newly added `_summary.md` or troubleshooting file), the one-line summary, and the "Last Updated" date.
-- If no `INDEX.md` exists, do not create one unless the user asks.
+  - **Existing chat update:** Preserve the user's manual section layout and categorization; only update links (e.g., newly added `_summary.md` or troubleshooting file), the one-line summary, and the "Last Updated" date.
 
 ## 8. Verification Checklist
 Before finishing, verify all of the following:
 - Zero missing or duplicated turns/messages.
-- Zero broken relative links to images, attachments, or from `INDEX.md` (if present).
+- Zero broken relative links to images, attachments, or from `INDEX.md`.
 - Zero broken internal anchors (`#phase-...`, `#turn-...`, `#code-...`).
 - Consistent indentation and surrounding blank lines on every `$$` display math block.
 
 ## 9. Incremental Update Rules
 - When target files already exist, **preserve all existing body text and manual user edits**; extract and append only the turns (text, images, attachments) added after the last archived turn.
-- Update the Table of Contents, Code Index, math normalization (for newly added turns), `_summary.md` (metadata, timeline, key takeaways, next steps), and `INDEX.md` (if present) to reflect the appended turns.
+- Update the Table of Contents, Code Index, math normalization (for newly added turns), `_summary.md` (metadata, timeline, key takeaways, next steps), and `INDEX.md` to reflect the appended turns.
