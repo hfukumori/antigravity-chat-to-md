@@ -33,6 +33,11 @@ DEFAULT_EXCLUDE_TAGS = {
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg"}
 
+USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*\n?(.*?)\n?\s*</USER_REQUEST>", re.S)
+LOCAL_TIME_RE = re.compile(r"The current local time is:\s*([0-9T:+\-\.Z]+)")
+LEADING_TAG_RE = re.compile(r"^\s*\[([A-Za-z0-9_\-]+)\]")
+TURN_ANCHOR_RE = re.compile(r'<a id="turn-(\d+)"></a>')
+
 ARCHIVE_REQUEST_PATTERNS = [
     # English
     r"\b(export|archive|convert|save)\b.{0,40}\b(this\s+)?(chat|conversation|transcript|log)\b.{0,30}\b(to\s+)?(markdown|md)\b",
@@ -98,10 +103,10 @@ def file_sha256(path: Path) -> str:
 
 def parse_user_input(raw_content: str, created_at: str) -> Tuple[str, str, List[str]]:
     """Extract (user_text, timestamp, referenced_paths) from USER_INPUT content."""
-    m = re.search(r"<USER_REQUEST>\s*\n?(.*?)\n?\s*</USER_REQUEST>", raw_content, re.S)
+    m = USER_REQUEST_RE.search(raw_content)
     user_text = m.group(1).strip() if m else raw_content.strip()
 
-    ts_m = re.search(r"The current local time is:\s*([0-9T:+\-\.Z]+)", raw_content)
+    ts_m = LOCAL_TIME_RE.search(raw_content)
     timestamp = ts_m.group(1).rstrip(".") if ts_m else created_at
 
     # Detect local paths from @[...] mentions that point to media/attachments
@@ -124,7 +129,7 @@ def check_exclusion(
 ) -> Optional[str]:
     """Return exclusion reason string if turn should be excluded, else None."""
     # 1. Leading exclusion tag like [nolog], [meta], etc.
-    tag_m = re.match(r"^\s*\[([A-Za-z0-9_\-]+)\]", user_text)
+    tag_m = LEADING_TAG_RE.match(user_text)
     if tag_m:
         if normalize_tag(tag_m.group(1)) in exclude_tags:
             return "tag:" + tag_m.group(1)
@@ -184,7 +189,7 @@ def find_existing_archive(out_dir: Path, conv_id: str) -> Tuple[Optional[str], i
             continue
         if conv_id and conv_id in text[:2000]:
             chat_name = md.name[: -len("_full.md")]
-            turn_nums = [int(n) for n in re.findall(r'<a id="turn-(\d+)"></a>', text)]
+            turn_nums = [int(n) for n in TURN_ANCHOR_RE.findall(text)]
             return chat_name, (max(turn_nums) if turn_nums else 0)
     return None, 0
 
@@ -382,7 +387,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         chat_name = args.chat_name
         full_md = out_dir / ("%s_full.md" % chat_name)
         if full_md.is_file():
-            turn_nums = [int(n) for n in re.findall(r'<a id="turn-(\d+)"></a>', full_md.read_text(encoding="utf-8"))]
+            turn_nums = [int(n) for n in TURN_ANCHOR_RE.findall(full_md.read_text(encoding="utf-8"))]
             existing_last_turn = max(turn_nums) if turn_nums else 0
     elif existing_name:
         chat_name = existing_name
