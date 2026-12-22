@@ -29,6 +29,7 @@ TURN_META_RE = re.compile(
     r"(?:\*\*(?:Total\s+Turns|総ターン数):?\*\*:?|(?:Total\s+Turns|総ターン数):)\s*(\d+)",
     re.I,
 )
+UNESCAPED_DOLLAR_RE = re.compile(r"(?<!\\)\$")
 
 
 def strip_inline_code(line: str) -> str:
@@ -98,6 +99,38 @@ def verify_relative_target(
     return True
 
 
+def extract_local_target(raw: str) -> Optional[Tuple[str, str]]:
+    """Return (target, path_part) for a local relative target, or None to skip."""
+    target = raw.strip()
+    if not target or is_external_url(target):
+        return None
+    path_part = unquote(target.split("#", 1)[0])
+    if not path_part:
+        return None
+    return target, path_part
+
+
+def classify_link_target(raw: str) -> Tuple[str, str, str]:
+    """Classify a link target as ('skip', '', ''), ('anchor', target, id), or ('relative', target, path)."""
+    target = raw.strip()
+    if not target or is_external_url(target):
+        return "skip", "", ""
+    if target.startswith("#"):
+        return "anchor", target, target[1:]
+    local = extract_local_target(target)
+    if local is None:
+        return "skip", "", ""
+    return "relative", local[0], local[1]
+
+
+def extract_local_img_target(attrs: str) -> Optional[Tuple[str, str]]:
+    """Return (src, path_part) for a local relative <img> src, or None to skip."""
+    src_m = ATTR_SRC_RE.search(attrs)
+    if not src_m:
+        return None
+    return extract_local_target(src_m.group(1))
+
+
 def check_relative_links(
     md_path: Path,
     lines: List[str],
@@ -124,30 +157,22 @@ def check_relative_links(
         # Markdown links and HTML <a href="...">
         for pattern, kind in ((MD_LINK_RE, "relative link"), (HTML_HREF_RE, "HTML link")):
             for m in pattern.finditer(clean):
-                target = m.group(1).strip()
-                if not target or is_external_url(target):
+                category, target, value = classify_link_target(m.group(1))
+                if category == "skip":
                     continue
-                if target.startswith("#"):
-                    internal_links.append((idx, target[1:]))
-                    continue
-                path_part = unquote(target.split("#", 1)[0])
-                if not path_part:
-                    continue
-                checked += 1
-                verify_relative_target(md_path, idx, target, path_part, kind, errors, warnings)
+                if category == "anchor":
+                    internal_links.append((idx, value))
+                else:
+                    checked += 1
+                    verify_relative_target(md_path, idx, target, value, kind, errors, warnings)
 
         # HTML <img ...>
         for m in HTML_IMG_RE.finditer(clean):
             attrs = m.group(1)
-            src_m = ATTR_SRC_RE.search(attrs)
-            if not src_m:
+            local = extract_local_img_target(attrs)
+            if local is None:
                 continue
-            src = src_m.group(1).strip()
-            if not src or is_external_url(src):
-                continue
-            path_part = unquote(src.split("#", 1)[0])
-            if not path_part:
-                continue
+            src, path_part = local
             checked += 1
             if not verify_relative_target(
                 md_path, idx, src, path_part, "image src", errors, warnings
@@ -193,7 +218,7 @@ def check_katex_blocks(
             if idx < len(lines) and lines[idx].strip() != "":
                 errors.append("%s:%d: missing blank line after display math $$" % (md_path.name, idx))
             inner = stripped[2:-2]
-            if re.search(r"(?<!\\)\$", inner):
+            if UNESCAPED_DOLLAR_RE.search(inner):
                 errors.append("%s:%d: unescaped '$' inside display math block" % (md_path.name, idx))
             continue
 
@@ -227,7 +252,7 @@ def check_katex_blocks(
                         "%s:%d: math body indent (%d) is less than opening $$ indent (%d, line %d)"
                         % (md_path.name, idx, len(cur_indent), len(open_indent), open_line)
                     )
-                if re.search(r"(?<!\\)\$", line):
+                if UNESCAPED_DOLLAR_RE.search(line):
                     errors.append(
                         "%s:%d: unescaped '$' inside display math block (started line %d)"
                         % (md_path.name, idx, open_line)
