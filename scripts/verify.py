@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -38,6 +39,17 @@ def is_external_url(target: str) -> bool:
     return bool(re.match(r"^(https?://|mailto:|file://|data:|tel:)", target, re.I))
 
 
+def check_path_exists(resolved: Path) -> str:
+    """Return 'ok', 'missing', or 'unreadable' (e.g. blocked by sandbox)."""
+    try:
+        os.stat(resolved)
+        return "ok"
+    except PermissionError:
+        return "unreadable"
+    except OSError:
+        return "missing"
+
+
 def split_code_fence_mask(lines: List[str]) -> List[bool]:
     """Return a boolean mask: True if line is inside a fenced code block."""
     in_fence = False
@@ -63,6 +75,29 @@ def split_code_fence_mask(lines: List[str]) -> List[bool]:
     return mask
 
 
+def verify_relative_target(
+    md_path: Path,
+    idx: int,
+    target: str,
+    path_part: str,
+    kind: str,
+    errors: List[str],
+    warnings: List[str],
+) -> bool:
+    """Check a resolved relative link target and record errors/warnings. Return True if ok."""
+    status = check_path_exists((md_path.parent / path_part).resolve())
+    if status == "missing":
+        errors.append("%s:%d: broken %s -> %s" % (md_path.name, idx, kind, target))
+        return False
+    if status == "unreadable":
+        warnings.append(
+            "%s:%d: cannot verify %s (permission denied / outside sandbox) -> %s"
+            % (md_path.name, idx, kind, target)
+        )
+        return False
+    return True
+
+
 def check_relative_links(
     md_path: Path,
     lines: List[str],
@@ -72,7 +107,6 @@ def check_relative_links(
     check_img_height: bool = False,
 ) -> Tuple[int, List[Tuple[int, str]]]:
     """Check relative file links and collect internal (#anchor) links."""
-    base_dir = md_path.parent
     checked = 0
     internal_links: List[Tuple[int, str]] = []
     in_details = False
@@ -87,37 +121,20 @@ def check_relative_links(
 
         clean = strip_inline_code(line)
 
-        # Markdown links
-        for m in MD_LINK_RE.finditer(clean):
-            target = m.group(1).strip()
-            if not target or is_external_url(target):
-                continue
-            if target.startswith("#"):
-                internal_links.append((idx, target[1:]))
-                continue
-            path_part = unquote(target.split("#", 1)[0])
-            if not path_part:
-                continue
-            checked += 1
-            resolved = (base_dir / path_part).resolve()
-            if not resolved.exists():
-                errors.append("%s:%d: broken relative link -> %s" % (md_path.name, idx, target))
-
-        # HTML <a href="...">
-        for m in HTML_HREF_RE.finditer(clean):
-            target = m.group(1).strip()
-            if not target or is_external_url(target):
-                continue
-            if target.startswith("#"):
-                internal_links.append((idx, target[1:]))
-                continue
-            path_part = unquote(target.split("#", 1)[0])
-            if not path_part:
-                continue
-            checked += 1
-            resolved = (base_dir / path_part).resolve()
-            if not resolved.exists():
-                errors.append("%s:%d: broken HTML link -> %s" % (md_path.name, idx, target))
+        # Markdown links and HTML <a href="...">
+        for pattern, kind in ((MD_LINK_RE, "relative link"), (HTML_HREF_RE, "HTML link")):
+            for m in pattern.finditer(clean):
+                target = m.group(1).strip()
+                if not target or is_external_url(target):
+                    continue
+                if target.startswith("#"):
+                    internal_links.append((idx, target[1:]))
+                    continue
+                path_part = unquote(target.split("#", 1)[0])
+                if not path_part:
+                    continue
+                checked += 1
+                verify_relative_target(md_path, idx, target, path_part, kind, errors, warnings)
 
         # HTML <img ...>
         for m in HTML_IMG_RE.finditer(clean):
@@ -129,10 +146,12 @@ def check_relative_links(
             if not src or is_external_url(src):
                 continue
             path_part = unquote(src.split("#", 1)[0])
+            if not path_part:
+                continue
             checked += 1
-            resolved = (base_dir / path_part).resolve()
-            if not resolved.exists():
-                errors.append("%s:%d: broken image src -> %s" % (md_path.name, idx, src))
+            if not verify_relative_target(
+                md_path, idx, src, path_part, "image src", errors, warnings
+            ):
                 continue
 
             if check_img_height:
