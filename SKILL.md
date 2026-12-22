@@ -26,10 +26,22 @@ Convert and incrementally update local Antigravity conversation transcripts into
   - *(Optional, only when explicitly requested)* Troubleshooting guide: `<chat-name>_troubleshooting.md` (grouped by tool/domain, with turn links, symptoms, root causes, and resolutions)
 
 ## 2. Input Source & Extraction
-- Read the target conversation's local transcript:
+- **Recommended (when Python 3.9+ is available):** Use the zero-dependency helper script bundled alongside this `SKILL.md` (`scripts/extract.py`, standard library only) for deterministic JSONL parsing, exclusion filtering, incremental turn detection, and attachment copying:
+  ```bash
+  # Extract turns to a temporary JSON file (use `py -3` or `python` on Windows)
+  python3 ~/.gemini/config/skills/chat-to-md/scripts/extract.py \
+    --conversation <conversation-id> \
+    --out-dir ./chats \
+    -o /tmp/chat-to-md-extract.json --pretty
+
+  # List available local conversations
+  python3 ~/.gemini/config/skills/chat-to-md/scripts/extract.py --list --pretty
+  ```
+  - Always inspect the `excluded` array in the output JSON; use `--exclude-turn <raw_turn>` for additional context-dependent meta turns or `--include-turn <raw_turn>` to override a false positive.
+- **Fallback (if Python is unavailable):** Read the target conversation's local transcript directly:
   - `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`
   - For lines containing `truncated_fields`, read only the corresponding line from `transcript_full.jsonl`.
-- If archiving a conversation other than the current one, locate its directory using the specified `Conversation ID` or conversation title.
+  - If archiving a conversation other than the current one, locate its directory using the specified `Conversation ID` or conversation title.
 - Do not dump raw tool-call logs or internal system messages. Organize User and Assistant exchanges chronologically (`Turn 1` through `Turn N`), preserving headings, lists, code blocks, tables, blockquotes, and math formatting.
 - **Excluded turns** (omit both the user prompt and its assistant response; do not copy their attachments or consume turn numbers—number only archived turns sequentially from `Turn 1`):
   1. **Archive/export requests:** prompts asking to run this skill (e.g., exporting/archiving the chat or updating `_full.md` / `_summary.md`) and their responses.
@@ -55,8 +67,8 @@ Convert and incrementally update local Antigravity conversation transcripts into
 ## 4. Images & Attachments
 - Copy attached, generated, or referenced images and files into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
 - **Image display height:**
-  - **In body:** max height **`200px`** (if the original image is shorter than `200px`, keep its natural size without upscaling).
-  - **In Table of Contents (prompt list):** max height **`100px`** (same no-upscale rule).
+  - **In body:** `height="200"` (omit `height` for tiny icons if preferred).
+  - **In Table of Contents (prompt list):** `height="100"`.
 - Render clickable HTML thumbnails side-by-side linking to the full-size image:
   ```html
   <a href="./<chat-name>_files/<filename>.png"><img src="./<chat-name>_files/<filename>.png" alt="<original-filename>" height="200"></a>
@@ -78,7 +90,11 @@ Convert and incrementally update local Antigravity conversation transcripts into
   - **Existing chat update:** Preserve the user's manual section layout and categorization; only update links (e.g., newly added `_summary.md` or troubleshooting file), the one-line summary, and the "Last Updated" date.
 
 ## 8. Verification Checklist
-Before finishing, verify all of the following:
+Before finishing, run the bundled verification script (when Python 3.9+ is available) and fix all errors until it exits with `0`:
+```bash
+python3 ~/.gemini/config/skills/chat-to-md/scripts/verify.py ./chats/<chat-name>_full.md
+```
+If Python is unavailable, verify all of the following manually:
 - Zero missing or duplicated turns/messages.
 - Zero broken relative links to images, attachments, or from `INDEX.md`.
 - Zero broken internal anchors (`#phase-...`, `#turn-...`, `#code-...`).

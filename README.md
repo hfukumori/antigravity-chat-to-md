@@ -15,7 +15,7 @@ An Antigravity skill that converts and incrementally updates local conversation 
   - Metadata, overview, phase-by-phase timeline with turn numbers, key concepts/pitfalls, and open issues / next steps.
 - **Portable Media & Attachments (`<chat-name>_files/`)**
   - Copies referenced/attached/generated images and files alongside the Markdown with turn-numbered filenames (e.g., `turn_033_01_IMG_0421.png`).
-  - Renders clickable side-by-side thumbnails capped at `200px` height in the body and `100px` in the TOC (never upscaled).
+  - Renders clickable side-by-side thumbnails (`200px` height in the body, `100px` in the TOC).
 - **KaTeX / LaTeX Normalization**
   - Aligns indentation and ensures surrounding blank lines on all `$$ ... $$` display math blocks to prevent KaTeX parse errors inside lists.
 - **Incremental Updates**
@@ -24,6 +24,11 @@ An Antigravity skill that converts and incrementally updates local conversation 
   - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
 - **Index File (`INDEX.md`)**
   - Automatically creates and maintains `INDEX.md` inside the output directory (`chats/INDEX.md`) by default. When updating an existing `INDEX.md`, your manual section layout is preserved.
+
+## Requirements
+
+- **Required:** None (works out of the box with Antigravity alone).
+- **Recommended:** **Python 3.9+** (standard library only — no `pip install` or `uv` needed). When Python is available, the skill automatically uses the bundled `scripts/extract.py` and `scripts/verify.py` for faster, lower-token, deterministic extraction and verification on long conversations.
 
 ## Installation
 
