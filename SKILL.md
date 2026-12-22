@@ -1,0 +1,89 @@
+---
+name: chat-to-md
+description: >-
+  Convert and incrementally update Antigravity conversation transcripts into
+  structured, readable Markdown archives: a full log (_full.md) with table of
+  contents, anchors, image thumbnails, and normalized KaTeX math, plus a
+  structured summary (_summary.md). Use when the user asks to export, archive,
+  or convert a chat to Markdown, or to create/update _full.md and _summary.md.
+---
+
+# Antigravity Chat Log to Markdown
+
+Convert and incrementally update local Antigravity conversation transcripts into portable, easy-to-browse Markdown archives.
+
+## Language Convention
+- Match the language of section headings, collapsible labels, summaries, and optional file suffixes to the language of the source conversation (or the user's request).
+  - Example (English): `## Table of Contents`, `User Prompts (N)`, `## Code Index`, `<chat-name>_troubleshooting.md`
+  - Example (Japanese): `## 目次`, `ユーザー質問一覧（N件）`, `## 提示コード一覧`, `<chat-name>_トラブルシュート.md`
+
+## 1. Output Location & File Naming
+- **Default base folder:** `chats/` at the workspace (Git repository) root (e.g., `./chats/`). If the user specifies a different path, use that instead.
+- **Per-chat naming convention:**
+  - Full transcript log: `<chat-name>_full.md`
+  - Structured summary: `<chat-name>_summary.md`
+  - Images & attachments: `<chat-name>_files/` (kept adjacent for portability)
+  - *(Optional, only when explicitly requested)* Troubleshooting guide: `<chat-name>_troubleshooting.md` (grouped by tool/domain, with turn links, symptoms, root causes, and resolutions)
+
+## 2. Input Source & Extraction
+- Read the target conversation's local transcript:
+  - `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`
+  - For lines containing `truncated_fields`, read only the corresponding line from `transcript_full.jsonl`.
+- If archiving a conversation other than the current one, locate its directory using the specified `Conversation ID` or conversation title.
+- Do not dump raw tool-call logs or internal system messages. Organize User and Assistant exchanges chronologically (`Turn 1` through `Turn N`), preserving headings, lists, code blocks, tables, blockquotes, and math formatting.
+- **Excluded turns** (omit both the user prompt and its assistant response; do not copy their attachments or consume turn numbers—number only archived turns sequentially from `Turn 1`):
+  1. **Archive/export requests:** prompts asking to run this skill (e.g., exporting/archiving the chat or updating `_full.md` / `_summary.md`) and their responses.
+  2. **Exclusion-tagged prompts:** user prompts starting with tags such as `[nolog]`, `[meta]`, `[noarchive]`, `[skip]`, `[ignore]`, `[offrecord]`, or `[private]` (case-insensitive; `-` and `_` interchangeable). Do not exclude unrecognized tags.
+  3. **Meta turns:** prompts discussing archiving or logging rules themselves (e.g., "exclude this turn from the log").
+
+## 3. Full Log (`_full.md`) Structure
+1. **Header Metadata:** `Conversation ID`, time span (start–end timestamps), total turn count, last updated date, and a relative link to `<chat-name>_summary.md`.
+2. **Table of Contents (`## Table of Contents` / localized equivalent):**
+   - List phase/section titles (e.g., `Phase 1`, `Phase 2`) as links to `#phase-...`.
+   - Directly below each phase heading, place a collapsible `<details>` block containing only that phase's user prompts (e.g., `<summary>User Prompts (N)</summary>`).
+   - Link each prompt entry to `#turn-NNN` within the same file.
+   - For turns with images, place clickable thumbnails (**max height `100px`**, linking to the original image) side-by-side directly below the prompt link.
+3. **Code Index (`## Code Index` / localized equivalent — only when applicable):**
+   - Include at the same `##` level as the Table of Contents **only** when the conversation contains implementation code (omit if it only contains ASCII diagrams, directory trees, or state diagrams).
+   - Place a collapsible `<details>` block containing a **3-column** quick-reference table of the latest code (do not add a "Notes/Remarks" column). When code is rewritten or repeated across turns, list **only the latest version**, linking to `#code-tXXX-YY`.
+   - Do not duplicate full code bodies inside collapsible blocks.
+4. **Body:**
+   - Insert `<a id="phase-..."></a>` and a `## Phase ...` heading immediately before the first turn of each phase.
+   - Insert `<a id="turn-NNN"></a>` immediately before each turn, and `<a id="code-tXXX-YY"></a>` immediately before each code block referenced in the Code Index.
+   - **Preserve original body text and code verbatim**—do not rewrite, paraphrase, or modernize content (only add anchors, phase headings, image thumbnails, and math normalization).
+
+## 4. Images & Attachments
+- Copy attached, generated, or referenced images and files into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
+- **Image display height:**
+  - **In body:** max height **`200px`** (if the original image is shorter than `200px`, keep its natural size without upscaling).
+  - **In Table of Contents (prompt list):** max height **`100px`** (same no-upscale rule).
+- Render clickable HTML thumbnails side-by-side linking to the full-size image:
+  ```html
+  <a href="./<chat-name>_files/<filename>.png"><img src="./<chat-name>_files/<filename>.png" alt="<original-filename>" height="200"></a>
+  ```
+- Place non-image attachments (PDF, HTML, documents, etc.) in `<chat-name>_files/` and link to them with standard relative Markdown links.
+
+## 5. Math (LaTeX / KaTeX) Normalization
+- **Always validate display math blocks (`$$ ... $$`):** align the indentation of the opening `$$`, math body, and closing `$$`, and ensure blank lines immediately before and after the block (prevents `KaTeX parse error: Can't use function '$' in math mode`, especially inside lists).
+
+## 6. Summary (`_summary.md`) Structure
+- Metadata (`Conversation ID`, total turn count, last updated date, relative link to `_full.md`).
+- Project/discussion overview, phase-by-phase timeline (with turn numbers), key concepts & pitfalls/lessons learned, and open issues / next steps.
+- Add cross-links to related chats or important files in `<chat-name>_files/` when relevant.
+
+## 7. Index File (`INDEX.md`) Update (Optional)
+- If an `INDEX.md` exists at the repository root (one level above `chats/`), update it after saving or updating the archive:
+  - **New chat:** Append a row (topic name, links to `summary` / `full`, tags, and a one-line summary) to the most appropriate existing section/table, and update the top-level "Last Updated" date if present.
+  - **Existing chat update:** Preserve the user's manual section placement and categorization; only update links (e.g., newly added `_summary.md` or troubleshooting file), the one-line summary, and the "Last Updated" date.
+- If no `INDEX.md` exists, do not create one unless the user asks.
+
+## 8. Verification Checklist
+Before finishing, verify all of the following:
+- Zero missing or duplicated turns/messages.
+- Zero broken relative links to images, attachments, or from `INDEX.md` (if present).
+- Zero broken internal anchors (`#phase-...`, `#turn-...`, `#code-...`).
+- Consistent indentation and surrounding blank lines on every `$$` display math block.
+
+## 9. Incremental Update Rules
+- When target files already exist, **preserve all existing body text and manual user edits**; extract and append only the turns (text, images, attachments) added after the last archived turn.
+- Update the Table of Contents, Code Index, math normalization (for newly added turns), `_summary.md` (metadata, timeline, key takeaways, next steps), and `INDEX.md` (if present) to reflect the appended turns.
