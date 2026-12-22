@@ -1,6 +1,6 @@
 [English](./README.md) | 日本語
 
-# chat-to-md
+# antigravity-chat-to-md
 
 Antigravity のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのスキルです。
 

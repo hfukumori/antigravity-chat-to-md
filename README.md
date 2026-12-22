@@ -1,6 +1,6 @@
 English | [日本語](./README.ja.md)
 
-# chat-to-md
+# antigravity-chat-to-md
 
 An Antigravity skill that converts and incrementally updates local conversation transcripts into structured, portable Markdown archives.
 
