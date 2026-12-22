@@ -27,10 +27,24 @@ Antigravity のローカル会話トランスクリプトを、閲覧・再利�
 
 ## インストール
 
-このリポジトリを Antigravity のスキルディレクトリへ clone します。
+### 方法 1: Antigravity から直接インストール（おすすめ）
+
+チャット上でそのまま依頼します。
+
+> 「`https://github.com/hfukumori/antigravity-chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.gemini/config/skills/chat-to-md`）にインストールして」
+
+### 方法 2: 手動（CLI）
+
+**macOS / Linux:**
 
 ```bash
 git clone https://github.com/hfukumori/antigravity-chat-to-md.git ~/.gemini/config/skills/chat-to-md
+```
+
+**Windows（PowerShell）:**
+
+```powershell
+git clone https://github.com/hfukumori/antigravity-chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
 ```
 
 アップデートする場合：
@@ -47,6 +61,15 @@ git -C ~/.gemini/config/skills/chat-to-md pull
 - 「この会話を `my-topic` という名前でアーカイブして」
 - 「`chats/my-topic_full.md` と `_summary.md` に最新ターンを差分追記して」
 - 「会話 ID `<conversation-id>` を Markdown に変換して」
+- 「このチャットをアーカイブして、トラブルシュート集も作って」 *(ツール・領域別に症状・原因・解決策とターンリンクをまとめた `<チャット名>_トラブルシュート.md` を生成)*
+
+### 特定のターンをログから除外する
+
+プロンプトの先頭に以下のいずれかのタグを付けると、その質問と回答の両方がアーカイブから除外されます（大文字・小文字の区別なし、`-` と `_` は互換）。
+
+`[nolog]` · `[meta]` · `[noarchive]` · `[skip]` · `[ignore]` · `[offrecord]` · `[private]`
+
+アーカイブ実行の依頼ターンや、ログ除外ルール自体についてのメタ発言も自動で除外されます。
 
 ## 出力構成
 
@@ -55,10 +78,11 @@ git -C ~/.gemini/config/skills/chat-to-md pull
 ```text
 <workspace-root>/
 └── chats/
-    ├── INDEX.md                  # 自動生成・更新されるチャット一覧索引
-    ├── <チャット名>_full.md       # 目次・アンカー・サムネイル付き全文ログ
-    ├── <チャット名>_summary.md    # 構造化サマリー・タイムライン
-    └── <チャット名>_files/        # コピーされた画像・添付ファイル
+    ├── INDEX.md                      # 自動生成・更新されるチャット一覧索引
+    ├── <チャット名>_full.md           # 目次・アンカー・サムネイル付き全文ログ
+    ├── <チャット名>_summary.md        # 構造化サマリー・タイムライン
+    ├── <チャット名>_トラブルシュート.md  # オプション：明示指定時のみ生成
+    └── <チャット名>_files/            # コピーされた画像・添付ファイル
         └── turn_001_01_image.png
 ```
 

@@ -27,10 +27,24 @@ An Antigravity skill that converts and incrementally updates local conversation 
 
 ## Installation
 
-Clone this repository into your Antigravity skills directory:
+### Option 1: Install via Antigravity (Recommended)
+
+Paste this prompt into Antigravity:
+
+> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/antigravity-chat-to-md` into my global skills directory (`~/.gemini/config/skills/chat-to-md`)."*
+
+### Option 2: Manual CLI
+
+**macOS / Linux:**
 
 ```bash
 git clone https://github.com/hfukumori/antigravity-chat-to-md.git ~/.gemini/config/skills/chat-to-md
+```
+
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/hfukumori/antigravity-chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
 ```
 
 To update later:
@@ -47,6 +61,15 @@ Ask Antigravity naturally in chat:
 - *"Archive this conversation as `my-topic`."*
 - *"Update `chats/my-topic_full.md` and `_summary.md` with the new turns."*
 - *"Convert conversation `<conversation-id>` to Markdown."*
+- *"Export this chat and also generate a troubleshooting guide."* *(creates `<chat-name>_troubleshooting.md` grouped by tool/domain with turn links, symptoms, root causes, and resolutions)*
+
+### Excluding Specific Turns
+
+Prefix any prompt with one of the following tags (case-insensitive; `-` and `_` are interchangeable) to omit both the prompt and its response from the archive:
+
+`[nolog]` · `[meta]` · `[noarchive]` · `[skip]` · `[ignore]` · `[offrecord]` · `[private]`
+
+Archive/export requests and meta discussions about logging rules are also excluded automatically.
 
 ## Output Structure
 
@@ -55,10 +78,11 @@ By default, files are saved under `chats/` at the workspace root (or any path yo
 ```text
 <workspace-root>/
 └── chats/
-    ├── INDEX.md                  # Auto-created & updated index of archived chats
-    ├── <chat-name>_full.md       # Full transcript with TOC, anchors & thumbnails
-    ├── <chat-name>_summary.md    # Structured summary & timeline
-    └── <chat-name>_files/        # Copied images and attachments
+    ├── INDEX.md                        # Auto-created & updated index of archived chats
+    ├── <chat-name>_full.md             # Full transcript with TOC, anchors & thumbnails
+    ├── <chat-name>_summary.md          # Structured summary & timeline
+    ├── <chat-name>_troubleshooting.md  # Optional: generated only when requested
+    └── <chat-name>_files/              # Copied images and attachments
         └── turn_001_01_image.png
 ```
 
