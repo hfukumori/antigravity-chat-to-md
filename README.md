@@ -23,7 +23,7 @@ An Antigravity skill that converts and incrementally updates local conversation 
 - **Language-Aware Output**
   - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
 - **Optional `INDEX.md` Support**
-  - Updates an existing repository-root `INDEX.md` if present, without altering your manual section layout.
+  - Updates an existing `INDEX.md` (either inside `chats/` or at the repository root) if present, without altering your manual section layout.
 
 ## Installation
 
@@ -54,8 +54,9 @@ By default, files are saved under `chats/` at the workspace root (or any path yo
 
 ```text
 <workspace-root>/
-├── INDEX.md                      # Updated only if already present
+├── INDEX.md                      # Optional (updated if present here or in chats/)
 └── chats/
+    ├── INDEX.md                  # Optional (preferred if present)
     ├── <chat-name>_full.md       # Full transcript with TOC, anchors & thumbnails
     ├── <chat-name>_summary.md    # Structured summary & timeline
     └── <chat-name>_files/        # Copied images and attachments

@@ -72,8 +72,8 @@ Convert and incrementally update local Antigravity conversation transcripts into
 - Add cross-links to related chats or important files in `<chat-name>_files/` when relevant.
 
 ## 7. Index File (`INDEX.md`) Update (Optional)
-- If an `INDEX.md` exists at the repository root (one level above `chats/`), update it after saving or updating the archive:
-  - **New chat:** Append a row (topic name, links to `summary` / `full`, tags, and a one-line summary) to the most appropriate existing section/table, and update the top-level "Last Updated" date if present.
+- If an `INDEX.md` already exists in the output directory (e.g., `chats/INDEX.md`) or at the repository root (one level above `chats/`), update it after saving or updating the archive (if both exist, prefer the one in the output directory):
+  - **New chat:** Append a row (topic name, links to `summary` / `full`, tags, and a one-line summary) to the most appropriate existing section/table using relative paths from `INDEX.md`'s location, and update the top-level "Last Updated" date if present.
   - **Existing chat update:** Preserve the user's manual section placement and categorization; only update links (e.g., newly added `_summary.md` or troubleshooting file), the one-line summary, and the "Last Updated" date.
 - If no `INDEX.md` exists, do not create one unless the user asks.
 
