@@ -27,11 +27,16 @@ Antigravity のローカル会話トランスクリプトを、閲覧・再利�
 
 ## インストール
 
-`chat-to-md` フォルダを Antigravity のスキルディレクトリへ配置します。
+このリポジトリを Antigravity のスキルディレクトリへ clone します。
 
 ```bash
-# グローバル配置（全ワークスペースで利用可能）
-cp -r chat-to-md ~/.gemini/config/skills/chat-to-md
+git clone https://github.com/hfukumori/antigravity-chat-to-md.git ~/.gemini/config/skills/chat-to-md
+```
+
+アップデートする場合：
+
+```bash
+git -C ~/.gemini/config/skills/chat-to-md pull
 ```
 
 ## 使い方

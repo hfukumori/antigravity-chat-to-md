@@ -27,11 +27,16 @@ An Antigravity skill that converts and incrementally updates local conversation 
 
 ## Installation
 
-Place the `chat-to-md` folder inside your Antigravity skills directory:
+Clone this repository into your Antigravity skills directory:
 
 ```bash
-# Global (available across all workspaces)
-cp -r chat-to-md ~/.gemini/config/skills/chat-to-md
+git clone https://github.com/hfukumori/antigravity-chat-to-md.git ~/.gemini/config/skills/chat-to-md
+```
+
+To update later:
+
+```bash
+git -C ~/.gemini/config/skills/chat-to-md pull
 ```
 
 ## Usage
