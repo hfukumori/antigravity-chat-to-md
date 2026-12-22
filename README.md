@@ -23,7 +23,7 @@ An Antigravity skill that converts and incrementally updates local conversation 
 - **Language-Aware Output**
   - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
 - **Index File (`INDEX.md`)**
-  - Automatically creates and maintains `chats/INDEX.md` by default. If you already have an `INDEX.md` (in `chats/` or at the repository root), it updates it without altering your manual section layout.
+  - Automatically creates and maintains `INDEX.md` inside the output directory (`chats/INDEX.md`) by default. When updating an existing `INDEX.md`, your manual section layout is preserved.
 
 ## Installation
 
@@ -55,7 +55,7 @@ By default, files are saved under `chats/` at the workspace root (or any path yo
 ```text
 <workspace-root>/
 └── chats/
-    ├── INDEX.md                  # Auto-created & updated (or updates repo-root INDEX.md if present)
+    ├── INDEX.md                  # Auto-created & updated index of archived chats
     ├── <chat-name>_full.md       # Full transcript with TOC, anchors & thumbnails
     ├── <chat-name>_summary.md    # Structured summary & timeline
     └── <chat-name>_files/        # Copied images and attachments
