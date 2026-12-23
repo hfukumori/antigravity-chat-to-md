@@ -15,7 +15,7 @@ An Antigravity skill that converts and incrementally updates local conversation 
   - Metadata, overview, phase-by-phase timeline with turn numbers, key concepts/pitfalls, and open issues / next steps.
 - **Portable Media & Attachments (`<chat-name>_files/`)**
   - Copies referenced/attached/generated images and files alongside the Markdown with turn-numbered filenames (e.g., `turn_033_01_IMG_0421.png`).
-  - Renders clickable side-by-side thumbnails (`200px` height in the body, `100px` in the TOC).
+  - Renders clickable side-by-side thumbnails capped at `200px` height in the body and `100px` in the TOC (using `max-height` to avoid upscaling in local previews, with `height` fallback for GitHub).
 - **KaTeX / LaTeX Normalization**
   - Aligns indentation and ensures surrounding blank lines on all `$$ ... $$` display math blocks to prevent KaTeX parse errors inside lists.
 - **Incremental Updates**

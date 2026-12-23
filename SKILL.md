@@ -66,12 +66,12 @@ Convert and incrementally update local Antigravity conversation transcripts into
 
 ## 4. Images & Attachments
 - Copy attached, generated, or referenced images and files into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
-- **Image display height:**
-  - **In body:** `height="200"` (omit `height` for tiny icons if preferred).
-  - **In Table of Contents (prompt list):** `height="100"`.
+- **Image display height:** Combine `height` (fallback for GitHub, which strips inline `style`) with `style="height:auto; max-height:..."` (prevents upscaling small images in Antigravity IDE, VS Code, and Obsidian):
+  - **In body:** `height="200" style="height:auto; max-height:200px;"`
+  - **In Table of Contents (prompt list):** `height="100" style="height:auto; max-height:100px;"`
 - Render clickable HTML thumbnails side-by-side linking to the full-size image:
   ```html
-  <a href="./<chat-name>_files/<filename>.png"><img src="./<chat-name>_files/<filename>.png" alt="<original-filename>" height="200"></a>
+  <a href="./<chat-name>_files/<filename>.png"><img src="./<chat-name>_files/<filename>.png" alt="<original-filename>" height="200" style="height:auto; max-height:200px;"></a>
   ```
 - Place non-image attachments (PDF, HTML, documents, etc.) in `<chat-name>_files/` and link to them with standard relative Markdown links.
 
