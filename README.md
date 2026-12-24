@@ -22,6 +22,8 @@ An Antigravity skill that converts and incrementally updates local conversation 
   - Appends only new turns since the last archive while preserving existing body text and manual edits.
 - **Language-Aware Output**
   - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
+- **External Markdown Chat Log Import**
+  - Also accepts externally exported Markdown chat log files and reformats them into the same `_full.md` archive structure (with phase-based TOC, collapsible prompt lists, anchors, KaTeX normalization, and optional `_summary.md`) while preserving the original text verbatim.
 - **Index File (`INDEX.md`)**
   - Automatically creates and maintains `INDEX.md` inside the output directory (`chats/INDEX.md`) by default. When updating an existing `INDEX.md`, your manual section layout is preserved.
 
@@ -66,6 +68,7 @@ Ask Antigravity naturally in chat:
 - *"Archive this conversation as `my-topic`."*
 - *"Update `chats/my-topic_full.md` and `_summary.md` with the new turns."*
 - *"Convert conversation `<conversation-id>` to Markdown."*
+- *"Convert `~/Downloads/exported-chat.md` into `_full.md` with a Table of Contents and summary."*
 - *"Export this chat and also generate a troubleshooting guide."* *(creates `<chat-name>_troubleshooting.md` grouped by tool/domain with turn links, symptoms, root causes, and resolutions)*
 
 ### Excluding Specific Turns

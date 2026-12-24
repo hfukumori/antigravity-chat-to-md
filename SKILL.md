@@ -1,11 +1,13 @@
 ---
 name: chat-to-md
 description: >-
-  Convert and incrementally update Antigravity conversation transcripts into
-  structured, readable Markdown archives: a full log (_full.md) with table of
-  contents, anchors, image thumbnails, and normalized KaTeX math, plus a
-  structured summary (_summary.md). Use when the user asks to export, archive,
-  or convert a chat to Markdown, or to create/update _full.md and _summary.md.
+  Convert and incrementally update Antigravity conversation transcripts (or
+  externally exported Markdown chat log files) into structured, readable
+  Markdown archives: a full log (_full.md) with table of contents, anchors,
+  image thumbnails, and normalized KaTeX math, plus a structured summary
+  (_summary.md). Use when the user asks to export, archive, or convert a chat
+  or Markdown chat log to full/summary archive format, or to create/update
+  _full.md and _summary.md.
 ---
 
 # Antigravity Chat Log to Markdown
@@ -42,6 +44,7 @@ Convert and incrementally update local Antigravity conversation transcripts into
   - `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`
   - For lines containing `truncated_fields`, read only the corresponding line from `transcript_full.jsonl`.
   - If archiving a conversation other than the current one, locate its directory using the specified `Conversation ID` or conversation title.
+- **External Markdown chat log input:** If the user supplies an externally exported Markdown chat log file, skip `scripts/extract.py` and parse its chronological User/Assistant turns directly. Preserve the original wording and code verbatim, and apply the same archive structure (Header Metadata—using the source filename/info instead of `Conversation ID` when unavailable—phase-based Table of Contents with collapsible prompt lists, Code Index when applicable, `#phase-...` / `#turn-NNN` anchors, KaTeX normalization, `INDEX.md` update, and `scripts/verify.py` verification).
 - Do not dump raw tool-call logs or internal system messages. Organize User and Assistant exchanges chronologically (`Turn 1` through `Turn N`), preserving headings, lists, code blocks, tables, blockquotes, and math formatting.
 - **Excluded turns** (omit both the user prompt and its assistant response; do not copy their attachments or consume turn numbers—number only archived turns sequentially from `Turn 1`):
   1. **Archive/export requests:** prompts asking to run this skill (e.g., exporting/archiving the chat or updating `_full.md` / `_summary.md`) and their responses.
