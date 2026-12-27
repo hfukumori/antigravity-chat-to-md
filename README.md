@@ -11,11 +11,20 @@ An Antigravity skill that converts and incrementally updates local conversation 
   - Phase-based **Table of Contents** with collapsible `<details>` prompt lists linked to `#turn-NNN` anchors.
   - **Code Index** (included only when implementation code is present): a collapsible 3-column table linking to the latest version of each code snippet (`#code-tXXX-YY`).
   - Preserves original wording and code verbatim.
+
+  > <a href="./assets/screenshot_full_toc_en.png"><img src="./assets/screenshot_full_toc_en.png" alt="Full transcript table of contents and collapsible prompt list" height="200" style="height:auto; max-height:200px;"></a>
+
 - **Structured Summary (`<chat-name>_summary.md`)**
   - Metadata, overview, phase-by-phase timeline with turn numbers, key concepts/pitfalls, and open issues / next steps.
+
+  > <a href="./assets/screenshot_summary_en.png"><img src="./assets/screenshot_summary_en.png" alt="Structured summary" height="200" style="height:auto; max-height:200px;"></a>
+
 - **Portable Media & Attachments (`<chat-name>_files/`)**
   - Copies referenced/attached/generated images and files alongside the Markdown with turn-numbered filenames (e.g., `turn_033_01_IMG_0421.png`).
   - Renders clickable side-by-side thumbnails capped at `200px` height in the body and `100px` in the TOC (using `max-height` to avoid upscaling in local previews, with `height` fallback for GitHub).
+
+  > <a href="./assets/screenshot_body_image_en.png"><img src="./assets/screenshot_body_image_en.png" alt="Turn with embedded image thumbnail" height="200" style="height:auto; max-height:200px;"></a>
+
 - **KaTeX / LaTeX Normalization**
   - Aligns indentation and ensures surrounding blank lines on all `$$ ... $$` display math blocks to prevent KaTeX parse errors inside lists.
 - **Incremental Updates**
@@ -26,6 +35,8 @@ An Antigravity skill that converts and incrementally updates local conversation 
   - Also accepts externally exported Markdown chat log files and reformats them into the same `_full.md` archive structure (with phase-based TOC, collapsible prompt lists, anchors, KaTeX normalization, and optional `_summary.md`) while preserving the original text verbatim.
 - **Index File (`INDEX.md`)**
   - Automatically creates and maintains `INDEX.md` inside the output directory (`chats/INDEX.md`) by default. When updating an existing `INDEX.md`, your manual section layout is preserved.
+
+  > <a href="./assets/screenshot_index_en.png"><img src="./assets/screenshot_index_en.png" alt="Chat archive index (INDEX.md)" height="200" style="height:auto; max-height:200px;"></a>
 
 ## Requirements
 
