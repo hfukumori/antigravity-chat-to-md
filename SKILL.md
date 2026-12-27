@@ -65,7 +65,7 @@ Convert and incrementally update local Antigravity conversation transcripts into
 4. **Body:**
    - Insert `<a id="phase-..."></a>` and a `## Phase ...` heading immediately before the first turn of each phase.
    - Insert `<a id="turn-NNN"></a>` immediately before each turn, and `<a id="code-tXXX-YY"></a>` immediately before each code block referenced in the Code Index.
-   - **Preserve original body text and code verbatim**—do not rewrite, paraphrase, or modernize content (only add anchors, phase headings, image thumbnails, and math normalization).
+   - **Preserve original body text and code verbatim**—do not rewrite, paraphrase, or modernize content (only add anchors, phase headings, image thumbnails, local `file://` link normalization, and math normalization).
 
 ## 4. Images & Attachments
 - Copy attached, generated, or referenced images and files into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
@@ -77,6 +77,10 @@ Convert and incrementally update local Antigravity conversation transcripts into
   <a href="./<chat-name>_files/<filename>.png"><img src="./<chat-name>_files/<filename>.png" alt="<original-filename>" height="200" style="height:auto; max-height:200px;"></a>
   ```
 - Place non-image attachments (PDF, HTML, documents, etc.) in `<chat-name>_files/` and link to them with standard relative Markdown links.
+- **Local `file://` citation links:**
+  - When a local reference includes a line or line-range fragment (`#L123` / `#L123-L456`), include it in the visible label using `filename:L...` notation (e.g., `nanoGPT学習_full.md:L5292-L5296`).
+  - If the target file is in the same archive directory (e.g., another file in `chats/`), convert the URL to a relative link: `[nanoGPT学習_full.md:L5292-L5296](./nanoGPT学習_full.md#L5292-L5296)` (or `[notes.md](./notes.md)` without line numbers).
+  - For targets outside the archive directory, keep the original `file://` path intact (updating only the visible label when line numbers are present).
 
 ## 5. Math (LaTeX / KaTeX) Normalization
 - **Always validate display math blocks (`$$ ... $$`):** align the indentation of the opening `$$`, math body, and closing `$$`, and ensure blank lines immediately before and after the block (prevents `KaTeX parse error: Can't use function '$' in math mode`, especially inside lists).
@@ -100,9 +104,13 @@ python3 ~/.gemini/config/skills/chat-to-md/scripts/verify.py ./chats/<chat-name>
 If Python is unavailable, verify all of the following manually:
 - Zero missing or duplicated turns/messages.
 - Zero broken relative links to images, attachments, or from `INDEX.md`.
-- Zero broken internal anchors (`#phase-...`, `#turn-...`, `#code-...`).
+- Zero broken internal anchors (`#phase-...`, `#turn-...`, `#code-...`), and every `turn-NNN` anchor in the body is linked from the Table of Contents.
 - Consistent indentation and surrounding blank lines on every `$$` display math block.
 
 ## 9. Incremental Update Rules
-- When target files already exist, **preserve all existing body text and manual user edits**; extract and append only the turns (text, images, attachments) added after the last archived turn.
-- Update the Table of Contents, Code Index, math normalization (for newly added turns), `_summary.md` (metadata, timeline, key takeaways, next steps), and `INDEX.md` to reflect the appended turns.
+When target files already exist, **preserve all existing body text and manual user edits**; extract and append only the turns added after the last archived turn. For every incremental update, make sure **all** of the following are updated—do not just append raw text to the bottom:
+- **Images & Attachments:** Copy every newly attached, generated, or referenced image/file from the appended turns into `<chat-name>_files/` (with `turn_NNN_XX_...` naming), and embed them in both the body (`height="200" style="height:auto; max-height:200px;"`) and the Table of Contents (`height="100" style="height:auto; max-height:100px;"`).
+- **Header Metadata:** Update the time span, total turn count, and last updated date in `_full.md`.
+- **Table of Contents:** Add new phase heading(s) if the topic shifted, append every newly added turn (`#turn-NNN` links + `100px` thumbnails for turns with images) to the corresponding `<details>` prompt list, and update the prompt count in `<summary>`.
+- **Code Index & Math:** Update the Code Index (latest version only, if applicable) and normalize `$$ ... $$` display math blocks in the newly added turns.
+- **Summary, Index & Verification:** Update `_summary.md` (metadata, timeline, key takeaways, next steps) and `INDEX.md`, then re-run `scripts/verify.py` until it exits with `0`.

@@ -20,7 +20,7 @@ from urllib.parse import unquote
 
 FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})")
 ANCHOR_RE = re.compile(r'<a\s+id="([^"]+)"\s*>\s*</a>')
-MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+MD_LINK_RE = re.compile(r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_HREF_RE = re.compile(r'<a\s+[^>]*href="([^"]+)"')
 HTML_IMG_RE = re.compile(r"<img\s+([^>]+)>")
 ATTR_SRC_RE = re.compile(r'src="([^"]+)"')
@@ -318,6 +318,21 @@ def verify_full(full_md: Path, errors: List[str], warnings: List[str]) -> Dict[s
     for lnum, target in internal_links:
         if target not in anchor_set:
             errors.append("%s:%d: broken internal anchor link -> #%s" % (full_md.name, lnum, target))
+
+    linked_targets: Set[str] = {target for _, target in internal_links}
+    missing_toc_turns = [
+        aid for aid in anchors if re.match(r"^turn-\d+$", aid) and aid not in linked_targets
+    ]
+    if missing_toc_turns:
+        preview = ", ".join(missing_toc_turns[:10])
+        suffix = (
+            " (+%d more)" % (len(missing_toc_turns) - 10)
+            if len(missing_toc_turns) > 10
+            else ""
+        )
+        errors.append(
+            "%s: turn anchor(s) not linked in TOC -> %s%s" % (full_md.name, preview, suffix)
+        )
 
     math_blocks = check_katex_blocks(full_md, lines, fence_mask, errors)
 
