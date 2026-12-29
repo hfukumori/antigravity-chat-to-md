@@ -19,6 +19,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 DEFAULT_EXCLUDE_TAGS = {
     "nolog",
@@ -99,6 +101,14 @@ def file_sha256(path: Path) -> str:
         for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def normalize_media_path(raw: str) -> str:
+    """Normalize a local file path or file:// URI to a filesystem path."""
+    s = raw.strip()
+    if s.lower().startswith("file://"):
+        return url2pathname(urlparse(s).path)
+    return s
 
 
 def parse_user_input(raw_content: str, created_at: str) -> Tuple[str, str, List[str]]:
@@ -324,11 +334,19 @@ def main(argv: Optional[List[str]] = None) -> int:
             # Also collect any structured media/attachments fields if present
             for field in ("media", "images", "attachments"):
                 val = e.get(field)
-                if isinstance(val, list):
-                    for item in val:
-                        p = item.get("path") if isinstance(item, dict) else (item if isinstance(item, str) else None)
-                        if p and p not in refs:
-                            refs.append(p)
+                if not isinstance(val, list):
+                    continue
+                for item in val:
+                    raw_p = (
+                        (item.get("path") or item.get("uri") or item.get("file_path"))
+                        if isinstance(item, dict)
+                        else item
+                    )
+                    if not isinstance(raw_p, str):
+                        continue
+                    p = normalize_media_path(raw_p)
+                    if p and p not in refs:
+                        refs.append(p)
             cur = {
                 "raw_turn": len(raw_turns) + 1,
                 "user_time": uts,
