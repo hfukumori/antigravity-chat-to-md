@@ -1,13 +1,16 @@
 English | [日本語](./README.ja.md)
 
-# antigravity-chat-to-md
+# chat-to-md
 
-An Antigravity skill that converts and incrementally updates local conversation transcripts into structured, portable Markdown archives.
+A multi-agent skill for **Antigravity** and **OpenCode** that converts and incrementally updates local conversation transcripts into structured, portable Markdown archives.
 
 ## Features
 
+- **Multi-Agent Support (Antigravity & OpenCode)**
+  - Uses a modular source-adapter architecture (`scripts/sources/antigravity.py`, `scripts/sources/opencode.py`) behind a single zero-dependency CLI (`scripts/extract.py`) with automatic source detection—designed to extend cleanly to other agents (such as Claude Code or Codex) in the future.
+  - Reads OpenCode's SQLite database (`opencode.db`) strictly **read-only** (`mode=ro`, with automatic temporary-copy fallback when WAL-locked).
 - **Full Transcript (`<chat-name>_full.md`)**
-  - Chronological User/Assistant turns (`Turn 1` – `Turn N`) with raw tool logs, internal system messages, archive requests, and `[nolog]` / `[meta]` turns automatically excluded.
+  - Chronological User/Assistant turns (`Turn 1` – `Turn N`) with raw tool logs, internal reasoning traces, internal system messages, archive requests, and `[nolog]` / `[meta]` turns automatically excluded.
   - Phase-based **Table of Contents** with collapsible `<details>` prompt lists linked to `#turn-NNN` anchors.
   - **Code Index** (included only when implementation code is present): a collapsible 3-column table linking to the latest version of each code snippet (`#code-tXXX-YY`).
   - Preserves original wording and code verbatim.
@@ -20,7 +23,7 @@ An Antigravity skill that converts and incrementally updates local conversation 
   > <a href="./assets/screenshot_summary_en.png"><img src="./assets/screenshot_summary_en.png" alt="Structured summary" height="200" style="height:auto; max-height:200px;"></a>
 
 - **Portable Media & Attachments (`<chat-name>_files/`)**
-  - Copies referenced/attached/generated images and files alongside the Markdown with turn-numbered filenames (e.g., `turn_033_01_IMG_0421.png`).
+  - Copies referenced, attached, generated, inline Base64, and database BLOB images/files alongside the Markdown with turn-numbered filenames (e.g., `turn_033_01_IMG_0421.png`).
   - Renders clickable side-by-side thumbnails capped at `200px` height in the body and `100px` in the TOC (using `max-height` to avoid upscaling in local previews, with `height` fallback for GitHub).
 
   > <a href="./assets/screenshot_body_image_en.png"><img src="./assets/screenshot_body_image_en.png" alt="Turn with embedded image thumbnail" height="200" style="height:auto; max-height:200px;"></a>
@@ -28,7 +31,7 @@ An Antigravity skill that converts and incrementally updates local conversation 
 - **KaTeX / LaTeX Normalization**
   - Aligns indentation and ensures surrounding blank lines on all `$$ ... $$` display math blocks to prevent KaTeX parse errors inside lists.
 - **Incremental Updates**
-  - Appends only new turns since the last archive while preserving existing body text and manual edits.
+  - Appends only new turns since the last archive while preserving existing body text and manual edits (including completing an open last turn if archived mid-response).
 - **Language-Aware Output**
   - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
 - **External Markdown Chat Log Import**
@@ -40,45 +43,65 @@ An Antigravity skill that converts and incrementally updates local conversation 
 
 ## Requirements
 
-- **Required:** None (works out of the box with Antigravity alone).
+- **Required:** Antigravity or OpenCode (works with Antigravity alone; OpenCode falls back to `opencode session export` if Python is unavailable).
 - **Recommended:** **Python 3.9+** (standard library only — no `pip install` or `uv` needed). When Python is available, the skill automatically uses the bundled `scripts/extract.py` and `scripts/verify.py` for faster, lower-token, deterministic extraction and verification on long conversations.
 
 ## Installation
 
-### Option 1: Install via Antigravity (Recommended)
+### Antigravity
+
+#### Option 1: Install via Antigravity (Recommended)
 
 Paste this prompt into Antigravity:
 
-> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/antigravity-chat-to-md` into my global skills directory (`~/.gemini/config/skills/chat-to-md`)."*
+> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into my global skills directory (`~/.gemini/config/skills/chat-to-md`)."*
 
-### Option 2: Manual CLI
+#### Option 2: Manual CLI
 
 **macOS / Linux:**
 
 ```bash
-git clone https://github.com/hfukumori/antigravity-chat-to-md.git ~/.gemini/config/skills/chat-to-md
+git clone https://github.com/hfukumori/chat-to-md.git ~/.gemini/config/skills/chat-to-md
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-git clone https://github.com/hfukumori/antigravity-chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
+git clone https://github.com/hfukumori/chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
 ```
 
-To update later:
+### OpenCode
+
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/hfukumori/chat-to-md.git ~/.config/opencode/skills/chat-to-md
+```
+
+*(If you already installed it for Antigravity, you can also symlink it so a single `git pull` updates both:)*
+
+```bash
+mkdir -p ~/.config/opencode/skills
+ln -s ~/.gemini/config/skills/chat-to-md ~/.config/opencode/skills/chat-to-md
+```
+
+### Updating
 
 ```bash
 git -C ~/.gemini/config/skills/chat-to-md pull
+# or for standalone OpenCode installs:
+git -C ~/.config/opencode/skills/chat-to-md pull
 ```
 
 ## Usage
 
-Ask Antigravity naturally in chat:
+Ask Antigravity or OpenCode naturally in chat:
 
 - *"Export this chat to Markdown."*
 - *"Archive this conversation as `my-topic`."*
 - *"Update `chats/my-topic_full.md` and `_summary.md` with the new turns."*
-- *"Convert conversation `<conversation-id>` to Markdown."*
+- *"Convert conversation `<conversation-id>` (or OpenCode session `ses_...`) to Markdown."*
+- *"Archive the OpenCode session titled `Muse Glimmer`."*
 - *"Convert `~/Downloads/exported-chat.md` into `_full.md` with a Table of Contents and summary."*
 - *"Export this chat and also generate a troubleshooting guide."* *(creates `<chat-name>_troubleshooting.md` grouped by tool/domain with turn links, symptoms, root causes, and resolutions)*
 

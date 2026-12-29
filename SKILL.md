@@ -1,18 +1,18 @@
 ---
 name: chat-to-md
 description: >-
-  Convert and incrementally update Antigravity conversation transcripts (or
-  externally exported Markdown chat log files) into structured, readable
-  Markdown archives: a full log (_full.md) with table of contents, anchors,
-  image thumbnails, and normalized KaTeX math, plus a structured summary
-  (_summary.md). Use when the user asks to export, archive, or convert a chat
-  or Markdown chat log to full/summary archive format, or to create/update
-  _full.md and _summary.md.
+  Convert and incrementally update Antigravity or OpenCode conversation
+  transcripts (or externally exported Markdown chat log files) into structured,
+  readable Markdown archives: a full log (_full.md) with table of contents,
+  anchors, image thumbnails, and normalized KaTeX math, plus a structured
+  summary (_summary.md). Use when the user asks to export, archive, or convert
+  a chat, session, or Markdown chat log to full/summary archive format, or to
+  create/update _full.md and _summary.md.
 ---
 
-# Antigravity Chat Log to Markdown
+# Chat Log to Markdown
 
-Convert and incrementally update local Antigravity conversation transcripts into portable, easy-to-browse Markdown archives.
+Convert and incrementally update local Antigravity or OpenCode conversation transcripts into portable, easy-to-browse Markdown archives.
 
 ## Language Convention
 - Match the language of section headings, collapsible labels, summaries, and optional file suffixes to the language of the source conversation (or the user's request).
@@ -20,39 +20,51 @@ Convert and incrementally update local Antigravity conversation transcripts into
   - Example (Japanese): `## 目次`, `ユーザー質問一覧（N件）`, `## 提示コード一覧`, `<chat-name>_トラブルシュート.md`
 
 ## 1. Output Location & File Naming
-- **Default base folder:** `chats/` at the workspace (Git repository) root (e.g., `./chats/`). If the user specifies a different path, use that instead.
+- **Default base folder:** `chats/` at the workspace (Git repository) root (e.g., `./chats/`). If the user specifies a different path (or workspace instructions define a different location), use that instead.
 - **Per-chat naming convention:**
   - Full transcript log: `<chat-name>_full.md`
   - Structured summary: `<chat-name>_summary.md`
   - Images & attachments: `<chat-name>_files/` (kept adjacent for portability)
   - *(Optional, only when explicitly requested)* Troubleshooting guide: `<chat-name>_troubleshooting.md` (grouped by tool/domain, with turn links, symptoms, root causes, and resolutions)
+  - **Filename characters:** Do not include spaces in `<chat-name>`—replace spaces with underscores (`_`) so Markdown links remain portable without URL encoding. When updating an existing archive, keep its existing filename.
 
 ## 2. Input Source & Extraction
-- **Recommended (when Python 3.9+ is available):** Use the zero-dependency helper script bundled alongside this `SKILL.md` (`scripts/extract.py`, standard library only) for deterministic JSONL parsing, exclusion filtering, incremental turn detection, and attachment copying:
+- **Recommended (when Python 3.9+ is available):** Use the zero-dependency helper script bundled alongside this `SKILL.md` (`<skill-dir>/scripts/extract.py`, standard library only) for deterministic parsing, exclusion filtering, incremental turn detection, and attachment copying.
+  - Typical `<skill-dir>` paths:
+    - Antigravity: `~/.gemini/config/skills/chat-to-md`
+    - OpenCode: `~/.config/opencode/skills/chat-to-md`
   ```bash
   # Extract turns to a temporary JSON file (use `py -3` or `python` on Windows)
-  python3 ~/.gemini/config/skills/chat-to-md/scripts/extract.py \
-    --conversation <conversation-id> \
+  # `--source` defaults to `auto` (`ses_...`, `--db`, or `--title` auto-selects OpenCode)
+  python3 <skill-dir>/scripts/extract.py \
+    --conversation <conversation-or-session-id> \
+    --out-dir ./chats \
+    -o /tmp/chat-to-md-extract.json --pretty
+
+  # OpenCode: search by session title substring (exits with code 2 and `candidates` if multiple match)
+  python3 <skill-dir>/scripts/extract.py \
+    --source opencode --title "<partial-title>" \
     --out-dir ./chats \
     -o /tmp/chat-to-md-extract.json --pretty
 
   # List available local conversations
-  python3 ~/.gemini/config/skills/chat-to-md/scripts/extract.py --list --pretty
+  python3 <skill-dir>/scripts/extract.py --source antigravity --list --pretty
+  python3 <skill-dir>/scripts/extract.py --source opencode --list --pretty
   ```
   - Always inspect the `excluded` array in the output JSON; use `--exclude-turn <raw_turn>` for additional context-dependent meta turns or `--include-turn <raw_turn>` to override a false positive.
-- **Fallback (if Python is unavailable):** Read the target conversation's local transcript directly:
-  - `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`
-  - For lines containing `truncated_fields`, read only the corresponding line from `transcript_full.jsonl`.
-  - If archiving a conversation other than the current one, locate its directory using the specified `Conversation ID` or conversation title.
+  - **OpenCode database safety:** OpenCode's SQLite database (`$OPENCODE_DATA_DIR/opencode.db` or `~/.local/share/opencode/opencode.db`) is always accessed **read-only** (`mode=ro`, with automatic temp-copy fallback if WAL-locked). Never modify `opencode.db`.
+- **Fallback (if Python is unavailable):**
+  - **Antigravity:** Read `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` directly. For lines containing `truncated_fields`, read only the corresponding line from `transcript_full.jsonl`.
+  - **OpenCode:** Run `opencode session export <ses_...>` and parse its JSON (`user` messages and `assistant` `text` parts only; omit `reasoning`, `tool`, and control events).
 - **External Markdown chat log input:** If the user supplies an externally exported Markdown chat log file, skip `scripts/extract.py` and parse its chronological User/Assistant turns directly. Preserve the original wording and code verbatim, and apply the same archive structure (Header Metadata—using the source filename/info instead of `Conversation ID` when unavailable—phase-based Table of Contents with collapsible prompt lists, Code Index when applicable, `#phase-...` / `#turn-NNN` anchors, KaTeX normalization, `INDEX.md` update, and `scripts/verify.py` verification).
-- Do not dump raw tool-call logs or internal system messages. Organize User and Assistant exchanges chronologically (`Turn 1` through `Turn N`), preserving headings, lists, code blocks, tables, blockquotes, and math formatting.
+- Do not dump raw tool-call logs, internal reasoning traces, or internal system messages. Organize User and Assistant exchanges chronologically (`Turn 1` through `Turn N`), preserving headings, lists, code blocks, tables, blockquotes, and math formatting.
 - **Excluded turns** (omit both the user prompt and its assistant response; do not copy their attachments or consume turn numbers—number only archived turns sequentially from `Turn 1`):
   1. **Archive/export requests:** prompts asking to run this skill (e.g., exporting/archiving the chat or updating `_full.md` / `_summary.md`) and their responses.
   2. **Exclusion-tagged prompts:** user prompts starting with tags such as `[nolog]`, `[meta]`, `[noarchive]`, `[skip]`, `[ignore]`, `[offrecord]`, or `[private]` (case-insensitive; `-` and `_` interchangeable). Do not exclude unrecognized tags.
   3. **Meta turns:** prompts discussing archiving or logging rules themselves (e.g., "exclude this turn from the log").
 
 ## 3. Full Log (`_full.md`) Structure
-1. **Header Metadata:** `Conversation ID`, time span (start–end timestamps), total turn count, last updated date, and a relative link to `<chat-name>_summary.md`.
+1. **Header Metadata:** `Conversation ID` (UUID or `ses_...`), time span (start–end timestamps), total turn count, last updated date, and a relative link to `<chat-name>_summary.md`.
 2. **Table of Contents (`## Table of Contents` / localized equivalent):**
    - List phase/section titles (e.g., `Phase 1`, `Phase 2`) as links to `#phase-...`.
    - Directly below each phase heading, place a collapsible `<details>` block containing only that phase's user prompts (e.g., `<summary>User Prompts (N)</summary>`).
@@ -65,10 +77,12 @@ Convert and incrementally update local Antigravity conversation transcripts into
 4. **Body:**
    - Insert `<a id="phase-..."></a>` and a `## Phase ...` heading immediately before the first turn of each phase.
    - Insert `<a id="turn-NNN"></a>` immediately before each turn, and `<a id="code-tXXX-YY"></a>` immediately before each code block referenced in the Code Index.
+   - **Always place every `<a id="..."></a>` anchor on its own standalone line**—never inline it on the same line as a heading or a fenced code block opening (e.g., never write `<a id="code-t001-01"></a>```python`; put a newline between `</a>` and ```` ``` ````).
    - **Preserve original body text and code verbatim**—do not rewrite, paraphrase, or modernize content (only add anchors, phase headings, image thumbnails, local `file://` link normalization, and math normalization).
 
 ## 4. Images & Attachments
-- Copy attached, generated, or referenced images and files into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
+- Copy attached, generated, or referenced images and files (including inline Base64 or database BLOB attachments in OpenCode) into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
+- If an attachment entry has `"missing": true`, do not emit a broken link; add a brief note in the turn body indicating the original file was unavailable.
 - **Image display height:** Combine `height` (fallback for GitHub, which strips inline `style`) with `style="height:auto; max-height:..."` (prevents upscaling small images in Antigravity IDE, VS Code, and Obsidian):
   - **In body:** `height="200" style="height:auto; max-height:200px;"`
   - **In Table of Contents (prompt list):** `height="100" style="height:auto; max-height:100px;"`
@@ -99,7 +113,7 @@ Convert and incrementally update local Antigravity conversation transcripts into
 ## 8. Verification Checklist
 Before finishing, run the bundled verification script (when Python 3.9+ is available) and fix all errors until it exits with `0`:
 ```bash
-python3 ~/.gemini/config/skills/chat-to-md/scripts/verify.py ./chats/<chat-name>_full.md
+python3 <skill-dir>/scripts/verify.py ./chats/<chat-name>_full.md
 ```
 If Python is unavailable, verify all of the following manually:
 - Zero missing or duplicated turns/messages.
@@ -109,6 +123,7 @@ If Python is unavailable, verify all of the following manually:
 
 ## 9. Incremental Update Rules
 When target files already exist, **preserve all existing body text and manual user edits**; extract and append only the turns added after the last archived turn. For every incremental update, make sure **all** of the following are updated—do not just append raw text to the bottom:
+- **Open last turn (`archive.last_turn_open: true`):** If the previously archived last turn had no Assistant section yet, `scripts/extract.py` automatically re-extracts from `existing_last_turn - 1`. Do not duplicate the existing User prompt—append only the Assistant response to that turn, then append any subsequent new turns.
 - **Images & Attachments:** Copy every newly attached, generated, or referenced image/file from the appended turns into `<chat-name>_files/` (with `turn_NNN_XX_...` naming), and embed them in both the body (`height="200" style="height:auto; max-height:200px;"`) and the Table of Contents (`height="100" style="height:auto; max-height:100px;"`).
 - **Header Metadata:** Update the time span, total turn count, and last updated date in `_full.md`.
 - **Table of Contents:** Add new phase heading(s) if the topic shifted, append every newly added turn (`#turn-NNN` links + `100px` thumbnails for turns with images) to the corresponding `<details>` prompt list, and update the prompt count in `<summary>`.

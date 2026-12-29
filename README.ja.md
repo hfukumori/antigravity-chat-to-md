@@ -1,13 +1,16 @@
 [English](./README.md) | 日本語
 
-# antigravity-chat-to-md
+# chat-to-md
 
-Antigravity のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのスキルです。
+**Antigravity** および **OpenCode** のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのマルチエージェント対応スキルです。
 
 ## 主な機能
 
+- **マルチエージェント対応（Antigravity / OpenCode）**
+  - ゼロ依存の共通 CLI（`scripts/extract.py`）の背後にソース別アダプタ（`scripts/sources/antigravity.py` / `scripts/sources/opencode.py`）を分離した設計で、ID やオプションからソースを自動判別します。将来的な Claude Code / Codex 等への拡張も容易です。
+  - OpenCode の SQLite データベース（`opencode.db`）は常に **読み取り専用**（`mode=ro`、WAL ロック時は一時コピーへ自動フォールバック）で安全に参照します。
 - **全文ログ（`<チャット名>_full.md`）**
-  - 内部システムメッセージやツール実行ログ、アーカイブ依頼ターン、`[nolog]` / `[meta]` 付きの発言を自動で除外し、User / Assistant のやり取りを時系列（`Turn 1` 〜 `Turn N`）に整理します。
+  - 内部システムメッセージや内部思考（reasoning）、ツール実行ログ、アーカイブ依頼ターン、`[nolog]` / `[meta]` 付きの発言を自動で除外し、User / Assistant のやり取りを時系列（`Turn 1` 〜 `Turn N`）に整理します。
   - フェーズ別の **目次** と、各フェーズ内の質問を折りたたんだ `<details>` リスト（`#turn-NNN` アンカーリンク付き）を生成します。
   - 実装コードが含まれる場合のみ、最新版のコードへ飛べる3列構成の **提示コード一覧**（`#code-tXXX-YY`）を作成します。
   - 本文のテキストやコードは原文のまま保持します。
@@ -20,7 +23,7 @@ Antigravity のローカル会話トランスクリプトを、閲覧・再利�
   > <a href="./assets/screenshot_summary_ja.png"><img src="./assets/screenshot_summary_ja.png" alt="構造化サマリー" height="200" style="height:auto; max-height:200px;"></a>
 
 - **画像・添付ファイルの同梱（`<チャット名>_files/`）**
-  - 会話内の添付画像・生成画像・関連ファイルをターン番号付きファイル名（例: `turn_033_01_IMG_0421.png`）で保存し、リポジトリごと移行しやすくします。
+  - 会話内の添付画像・生成画像・関連ファイル（OpenCode のインライン Base64 画像や DB 内 BLOB を含む）をターン番号付きファイル名（例: `turn_033_01_IMG_0421.png`）で保存し、リポジトリごと移行しやすくします。
   - 画像はクリックで原寸が開く横並びサムネイルにし、本文は最大高さ `200px`、目次は最大高さ `100px` で表示します（ローカルプレビューでは `max-height` で原寸未満の引き伸ばしを防ぎ、GitHub では `height` 属性にフォールバック）。
 
   > <a href="./assets/screenshot_body_image_ja.jpg"><img src="./assets/screenshot_body_image_ja.jpg" alt="画像サムネイル付き本文ターン" height="200" style="height:auto; max-height:200px;"></a>
@@ -28,7 +31,7 @@ Antigravity のローカル会話トランスクリプトを、閲覧・再利�
 - **KaTeX / LaTeX 数式の正規化**
   - リスト内などで KaTeX パースエラーが起きないよう、すべての `$$ ... $$` ディスプレイ数式ブロックのインデントと前後空行を自動整形します。
 - **差分更新（インクリメンタル追記）**
-  - 既存ファイルがある場合、既存の本文や手動編集を壊さず、最終ターン以降の差分だけを追記して目次・サマリーを更新します。
+  - 既存ファイルがある場合、既存の本文や手動編集を壊さず、最終ターン以降の差分だけを追記して目次・サマリーを更新します（応答途中でアーカイブした最終ターンへの Assistant 追記にも対応）。
 - **会話言語への自動追従**
   - スキル定義自体は英語ですが、見出し・ラベル・サマリーは元の会話（または依頼）の言語（日本語・英語など）に自動で合わせます。
 - **外部エクスポート済み Markdown チャットログの取り込み**
@@ -40,45 +43,65 @@ Antigravity のローカル会話トランスクリプトを、閲覧・再利�
 
 ## 動作環境
 
-- **必須:** なし（Antigravity 単体でそのまま動作します）。
+- **必須:** Antigravity または OpenCode（Antigravity 単体でそのまま動作します。OpenCode で Python 不在時は `opencode session export` へフォールバックします）。
 - **推奨:** **Python 3.9 以上**（標準ライブラリのみ・`pip install` や `uv` は不要）。Python が利用できる環境では、同梱の補助スクリプト（`scripts/extract.py` / `scripts/verify.py`）を自動で使用し、長い会話でも高速・省トークン・高精度に抽出と検証を行えます。
 
 ## インストール
 
-### 方法 1: Antigravity から直接インストール（おすすめ）
+### Antigravity
+
+#### 方法 1: Antigravity から直接インストール（おすすめ）
 
 チャット上でそのまま依頼します。
 
-> 「`https://github.com/hfukumori/antigravity-chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.gemini/config/skills/chat-to-md`）にインストールして」
+> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.gemini/config/skills/chat-to-md`）にインストールして」
 
-### 方法 2: 手動（CLI）
+#### 方法 2: 手動（CLI）
 
 **macOS / Linux:**
 
 ```bash
-git clone https://github.com/hfukumori/antigravity-chat-to-md.git ~/.gemini/config/skills/chat-to-md
+git clone https://github.com/hfukumori/chat-to-md.git ~/.gemini/config/skills/chat-to-md
 ```
 
 **Windows（PowerShell）:**
 
 ```powershell
-git clone https://github.com/hfukumori/antigravity-chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
+git clone https://github.com/hfukumori/chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
 ```
 
-アップデートする場合：
+### OpenCode
+
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/hfukumori/chat-to-md.git ~/.config/opencode/skills/chat-to-md
+```
+
+*（すでに Antigravity 用にインストールしている場合、シンボリックリンクにしておくと1回の `git pull` で両方を同時に更新できます）*
+
+```bash
+mkdir -p ~/.config/opencode/skills
+ln -s ~/.gemini/config/skills/chat-to-md ~/.config/opencode/skills/chat-to-md
+```
+
+### アップデート
 
 ```bash
 git -C ~/.gemini/config/skills/chat-to-md pull
+# OpenCode 単体で clone した場合:
+git -C ~/.config/opencode/skills/chat-to-md pull
 ```
 
 ## 使い方
 
-チャット上でそのまま依頼するだけで発火します。
+Antigravity や OpenCode のチャット上でそのまま依頼するだけで発火します。
 
 - 「このチャットを Markdown 化して」
 - 「この会話を `my-topic` という名前でアーカイブして」
 - 「`chats/my-topic_full.md` と `_summary.md` に最新ターンを差分追記して」
-- 「会話 ID `<conversation-id>` を Markdown に変換して」
+- 「会話 ID `<conversation-id>`（または OpenCode セッション `ses_...`）を Markdown に変換して」
+- 「タイトルに `Muse Glimmer` を含む OpenCode セッションをアーカイブして」
 - 「`~/Downloads/exported-chat.md` を目次付きの `_full.md` と `_summary.md` に変換して」
 - 「このチャットをアーカイブして、トラブルシュート集も作って」 *(ツール・領域別に症状・原因・解決策とターンリンクをまとめた `<チャット名>_トラブルシュート.md` を生成)*
 

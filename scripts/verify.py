@@ -41,8 +41,11 @@ class CheckContext:
     warnings: list[str]
 
 
+INLINE_CODE_RE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
+
+
 def strip_inline_code(line: str) -> str:
-    return re.sub(r"`[^`]*`", "", line)
+    return INLINE_CODE_RE.sub("", line)
 
 
 def is_external_url(target: str) -> bool:
@@ -318,7 +321,14 @@ def collect_anchors(
     for idx, line in enumerate(lines, 1):
         if fence_mask[idx - 1]:
             continue
-        for m in ANCHOR_RE.finditer(strip_inline_code(line)):
+        matches = list(ANCHOR_RE.finditer(strip_inline_code(line)))
+        if not matches:
+            continue
+        if ANCHOR_RE.sub("", line).strip():
+            errors.append(
+                f"{md_name}:{idx}: anchor must be on its own line (found non-anchor content on same line)"
+            )
+        for m in matches:
             aid = m.group(1)
             anchors.append(aid)
             anchor_lines.setdefault(aid, []).append(idx)
