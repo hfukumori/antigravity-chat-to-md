@@ -16,11 +16,18 @@ import os
 import re
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any
 from urllib.parse import urlparse
 from urllib.request import url2pathname
+
+try:
+    from datetime import UTC
+except ImportError:  # Python < 3.11
+    from datetime import timedelta, timezone
+
+    UTC = timezone(timedelta(0))
 
 DEFAULT_EXCLUDE_TAGS = {
     "nolog",
@@ -34,11 +41,13 @@ DEFAULT_EXCLUDE_TAGS = {
 }
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg"}
+DOC_EXTS = {".pdf", ".html", ".htm", ".csv", ".txt"}
 
 USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*\n?(.*?)\n?\s*</USER_REQUEST>", re.S)
 LOCAL_TIME_RE = re.compile(r"The current local time is:\s*([0-9T:+\-\.Z]+)")
 LEADING_TAG_RE = re.compile(r"^\s*\[([A-Za-z0-9_\-]+)\]")
 TURN_ANCHOR_RE = re.compile(r'<a id="turn-(\d+)"></a>')
+MENTION_RE = re.compile(r"@\[([^\]]+)\]")
 
 ARCHIVE_REQUEST_PATTERNS = [
     # English
@@ -67,19 +76,18 @@ def normalize_tag(tag: str) -> str:
     return re.sub(r"[-_]", "", tag.strip().lower())
 
 
-def parse_turn_spec(spec: Optional[str]) -> Set[int]:
-    result: Set[int] = set()
+def parse_turn_spec(spec: str | None) -> set[int]:
+    result: set[int] = set()
     if not spec:
         return result
-    for part in spec.split(","):
-        part = part.strip()
+    for raw_part in spec.split(","):
+        part = raw_part.strip()
         if not part:
             continue
         if "-" in part:
             lo_s, hi_s = part.split("-", 1)
             lo, hi = int(lo_s.strip()), int(hi_s.strip())
-            for n in range(min(lo, hi), max(lo, hi) + 1):
-                result.add(n)
+            result.update(range(min(lo, hi), max(lo, hi) + 1))
         else:
             result.add(int(part))
     return result
@@ -111,7 +119,7 @@ def normalize_media_path(raw: str) -> str:
     return s
 
 
-def parse_user_input(raw_content: str, created_at: str) -> Tuple[str, str, List[str]]:
+def parse_user_input(raw_content: str, created_at: str) -> tuple[str, str, list[str]]:
     """Extract (user_text, timestamp, referenced_paths) from USER_INPUT content."""
     m = USER_REQUEST_RE.search(raw_content)
     user_text = m.group(1).strip() if m else raw_content.strip()
@@ -119,76 +127,77 @@ def parse_user_input(raw_content: str, created_at: str) -> Tuple[str, str, List[
     ts_m = LOCAL_TIME_RE.search(raw_content)
     timestamp = ts_m.group(1).rstrip(".") if ts_m else created_at
 
-    # Detect local paths from @[...] mentions that point to media/attachments
-    ref_paths: List[str] = []
-    for pm in re.finditer(r"@\[([^\]]+)\]", user_text):
+    ref_paths: list[str] = []
+    for pm in MENTION_RE.finditer(user_text):
         candidate = pm.group(1).strip()
-        if os.path.isabs(candidate) and Path(candidate).is_file():
-            ext = Path(candidate).suffix.lower()
-            if ext in IMAGE_EXTS or ext in {".pdf", ".html", ".htm", ".csv", ".txt"}:
-                if candidate not in ref_paths:
-                    ref_paths.append(candidate)
+        if not (os.path.isabs(candidate) and Path(candidate).is_file()):
+            continue
+        ext = Path(candidate).suffix.lower()
+        if (ext in IMAGE_EXTS or ext in DOC_EXTS) and candidate not in ref_paths:
+            ref_paths.append(candidate)
 
     return user_text, timestamp, ref_paths
 
 
 def check_exclusion(
     user_text: str,
-    exclude_tags: Set[str],
+    exclude_tags: set[str],
     auto_exclude: bool,
-) -> Optional[str]:
+) -> str | None:
     """Return exclusion reason string if turn should be excluded, else None."""
-    # 1. Leading exclusion tag like [nolog], [meta], etc.
     tag_m = LEADING_TAG_RE.match(user_text)
-    if tag_m:
-        if normalize_tag(tag_m.group(1)) in exclude_tags:
-            return "tag:" + tag_m.group(1)
+    if tag_m and normalize_tag(tag_m.group(1)) in exclude_tags:
+        return f"tag:{tag_m.group(1)}"
 
     if not auto_exclude:
         return None
 
-    # Only run heuristics on relatively short prompts (avoid false positives on long discussions)
     compact = re.sub(r"\s+", " ", user_text).strip()
-    if len(compact) <= 220:
-        for pat in ARCHIVE_REQUEST_PATTERNS:
-            if re.search(pat, compact, re.I):
-                return "archive-request"
-        for pat in META_TURN_PATTERNS:
-            if re.search(pat, compact, re.I):
-                return "meta"
+    if len(compact) > 220:
+        return None
 
+    for pat in ARCHIVE_REQUEST_PATTERNS:
+        if re.search(pat, compact, re.I):
+            return "archive-request"
+    for pat in META_TURN_PATTERNS:
+        if re.search(pat, compact, re.I):
+            return "meta"
     return None
 
 
-def load_jsonl_with_full(transcript_path: Path) -> List[Dict[str, Any]]:
+def load_jsonl_with_full(transcript_path: Path) -> list[dict[str, Any]]:
     """Load transcript.jsonl, consulting transcript_full.jsonl only for truncated lines."""
     full_path = transcript_path.parent / "transcript_full.jsonl"
-    full_lines: Optional[List[str]] = None
+    full_lines: list[str] | None = None
 
-    entries: List[Dict[str, Any]] = []
+    entries: list[dict[str, Any]] = []
     with transcript_path.open("r", encoding="utf-8") as f:
-        for idx, line in enumerate(f):
-            line = line.strip()
+        for idx, raw_line in enumerate(f):
+            line = raw_line.strip()
             if not line:
                 continue
             obj = json.loads(line)
             tf = obj.get("truncated_fields") or []
             if "content" in tf and full_path.is_file():
                 if full_lines is None:
-                    with full_path.open("r", encoding="utf-8") as ff:
-                        full_lines = ff.readlines()
-                if idx < len(full_lines):
-                    try:
-                        full_obj = json.loads(full_lines[idx])
-                        if "content" in full_obj:
-                            obj["content"] = full_obj["content"]
-                    except json.JSONDecodeError:
-                        pass
+                    full_lines = full_path.read_text(encoding="utf-8").splitlines()
+                restore_truncated_content(obj, full_lines, idx)
             entries.append(obj)
     return entries
 
 
-def find_existing_archive(out_dir: Path, conv_id: str) -> Tuple[Optional[str], int]:
+def restore_truncated_content(obj: dict[str, Any], full_lines: list[str], idx: int) -> None:
+    if idx >= len(full_lines):
+        return
+    try:
+        full_obj = json.loads(full_lines[idx])
+    except json.JSONDecodeError:
+        return
+    if "content" in full_obj:
+        obj["content"] = full_obj["content"]
+
+
+def find_existing_archive(out_dir: Path, conv_id: str) -> tuple[str | None, int]:
     """Scan out_dir/*_full.md for matching Conversation ID. Return (chat_name, last_turn)."""
     if not out_dir.is_dir():
         return None, 0
@@ -210,11 +219,11 @@ def copy_attachment(
     turn_num: int,
     seq: int,
     no_copy: bool,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Copy attachment to files_dir (deduplicating identical content) and return metadata."""
     ext = src_path.suffix.lower()
     kind = "image" if ext in IMAGE_EXTS else "file"
-    info: Dict[str, Any] = {
+    info: dict[str, Any] = {
         "name": src_path.name,
         "source_path": str(src_path),
         "kind": kind,
@@ -226,9 +235,9 @@ def copy_attachment(
         return info
 
     safe_name = sanitize_filename(src_path.stem, max_len=50) + ext
-    dest_name = "turn_%03d_%02d_%s" % (turn_num, seq, safe_name)
+    dest_name = f"turn_{turn_num:03d}_{seq:02d}_{safe_name}"
     dest_path = files_dir / dest_name
-    info["saved_as"] = "%s/%s" % (files_dir.name, dest_name)
+    info["saved_as"] = f"{files_dir.name}/{dest_name}"
 
     if no_copy:
         info["action"] = "skipped"
@@ -243,42 +252,47 @@ def copy_attachment(
     return info
 
 
-def list_conversations(brain_dir: Path) -> List[Dict[str, Any]]:
-    results: List[Dict[str, Any]] = []
+def summarize_transcript_file(conv_id: str, tpath: Path) -> dict[str, Any] | None:
+    first_prompt = ""
+    user_turns = 0
+    try:
+        with tpath.open("r", encoding="utf-8") as f:
+            for line in f:
+                obj = json.loads(line)
+                if obj.get("type") != "USER_INPUT":
+                    continue
+                user_turns += 1
+                if not first_prompt:
+                    ut, _, _ = parse_user_input(obj.get("content", ""), "")
+                    first_prompt = ut.replace("\n", " ")[:100]
+    except Exception:
+        return None
+    mtime = datetime.fromtimestamp(tpath.stat().st_mtime, tz=UTC).isoformat()
+    return {
+        "id": conv_id,
+        "updated": mtime,
+        "raw_turns": user_turns,
+        "first_prompt": first_prompt,
+        "transcript_path": str(tpath),
+    }
+
+
+def list_conversations(brain_dir: Path) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
     if not brain_dir.is_dir():
         return results
     for conv_dir in sorted(brain_dir.iterdir()):
         tpath = conv_dir / ".system_generated" / "logs" / "transcript.jsonl"
         if not tpath.is_file():
             continue
-        first_prompt = ""
-        user_turns = 0
-        try:
-            with tpath.open("r", encoding="utf-8") as f:
-                for line in f:
-                    obj = json.loads(line)
-                    if obj.get("type") == "USER_INPUT":
-                        user_turns += 1
-                        if not first_prompt:
-                            ut, _, _ = parse_user_input(obj.get("content", ""), "")
-                            first_prompt = ut.replace("\n", " ")[:100]
-        except Exception:
-            continue
-        mtime = datetime.fromtimestamp(tpath.stat().st_mtime, tz=timezone.utc).isoformat()
-        results.append(
-            {
-                "id": conv_dir.name,
-                "updated": mtime,
-                "raw_turns": user_turns,
-                "first_prompt": first_prompt,
-                "transcript_path": str(tpath),
-            }
-        )
+        summary = summarize_transcript_file(conv_dir.name, tpath)
+        if summary is not None:
+            results.append(summary)
     results.sort(key=lambda x: x["updated"], reverse=True)
     return results
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Extract Antigravity conversation transcripts to structured JSON."
     )
@@ -296,57 +310,54 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--no-copy", action="store_true", help="Do not copy attachments")
     parser.add_argument("-o", "--output", type=Path, help="Write JSON output to file")
     parser.add_argument("--pretty", action="store_true", help="Pretty-print JSON")
-    args = parser.parse_args(argv)
+    return parser
 
-    if args.list:
-        payload: Any = {"source": "antigravity", "conversations": list_conversations(args.brain_dir)}
-        text = json.dumps(payload, ensure_ascii=False, indent=2 if args.pretty else None)
-        if args.output:
-            args.output.write_text(text + "\n", encoding="utf-8")
-        else:
-            print(text)
-        return 0
 
+def resolve_transcript(
+    args: argparse.Namespace, parser: argparse.ArgumentParser
+) -> tuple[str, Path]:
     if args.transcript:
         tpath = args.transcript.expanduser().resolve()
         conv_id = args.conversation or tpath.parents[2].name
-    elif args.conversation:
+        return conv_id, tpath
+    if args.conversation:
         conv_id = args.conversation.strip()
         tpath = args.brain_dir / conv_id / ".system_generated" / "logs" / "transcript.jsonl"
-    else:
-        parser.error("Specify --list, --conversation <id>, or --transcript <path>.")
+        return conv_id, tpath
+    parser.error("Specify --list, --conversation <id>, or --transcript <path>.")
+    raise AssertionError("unreachable")
 
-    if not tpath.is_file():
-        print("Error: transcript not found: %s" % tpath, file=sys.stderr)
-        return 1
 
-    entries = load_jsonl_with_full(tpath)
+def collect_structured_media(entry: dict[str, Any], refs: list[str]) -> None:
+    for field in ("media", "images", "attachments"):
+        val = entry.get(field)
+        if not isinstance(val, list):
+            continue
+        for item in val:
+            raw_p = (
+                (item.get("path") or item.get("uri") or item.get("file_path"))
+                if isinstance(item, dict)
+                else item
+            )
+            if not isinstance(raw_p, str):
+                continue
+            p = normalize_media_path(raw_p)
+            if p and p not in refs:
+                refs.append(p)
 
-    # Group into raw turns
-    raw_turns: List[Dict[str, Any]] = []
-    cur: Optional[Dict[str, Any]] = None
-    for e in entries:
-        etype = e.get("type")
+
+def group_raw_turns(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    raw_turns: list[dict[str, Any]] = []
+    cur: dict[str, Any] | None = None
+    for entry in entries:
+        etype = entry.get("type")
         if etype == "USER_INPUT":
             if cur is not None:
                 raw_turns.append(cur)
-            utext, uts, refs = parse_user_input(e.get("content") or "", e.get("created_at") or "")
-            # Also collect any structured media/attachments fields if present
-            for field in ("media", "images", "attachments"):
-                val = e.get(field)
-                if not isinstance(val, list):
-                    continue
-                for item in val:
-                    raw_p = (
-                        (item.get("path") or item.get("uri") or item.get("file_path"))
-                        if isinstance(item, dict)
-                        else item
-                    )
-                    if not isinstance(raw_p, str):
-                        continue
-                    p = normalize_media_path(raw_p)
-                    if p and p not in refs:
-                        refs.append(p)
+            utext, uts, refs = parse_user_input(
+                entry.get("content") or "", entry.get("created_at") or ""
+            )
+            collect_structured_media(entry, refs)
             cur = {
                 "raw_turn": len(raw_turns) + 1,
                 "user_time": uts,
@@ -355,31 +366,34 @@ def main(argv: Optional[List[str]] = None) -> int:
                 "assistant": [],
             }
         elif etype == "PLANNER_RESPONSE" and cur is not None:
-            txt = (e.get("content") or "").strip()
+            txt = (entry.get("content") or "").strip()
             if txt:
                 cur["assistant"].append(
                     {
-                        "time": e.get("created_at") or "",
-                        "model": e.get("model") or "",
+                        "time": entry.get("created_at") or "",
+                        "model": entry.get("model") or "",
                         "text": txt,
                     }
                 )
     if cur is not None:
         raw_turns.append(cur)
+    return raw_turns
 
-    # Apply exclusions
+
+def filter_turns(
+    raw_turns: list[dict[str, Any]], args: argparse.Namespace
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     exclude_tags = {normalize_tag(t) for t in DEFAULT_EXCLUDE_TAGS}
     exclude_tags.update(normalize_tag(t) for t in args.exclude_tag)
     explicit_excl = parse_turn_spec(args.exclude_turn)
     explicit_incl = parse_turn_spec(args.include_turn)
 
-    excluded: List[Dict[str, Any]] = []
-    kept: List[Dict[str, Any]] = []
+    excluded: list[dict[str, Any]] = []
+    kept: list[dict[str, Any]] = []
     for rt in raw_turns:
         rn = rt["raw_turn"]
-        reason: Optional[str] = None
         if rn in explicit_incl:
-            reason = None
+            reason: str | None = None
         elif rn in explicit_excl:
             reason = "explicit"
         else:
@@ -397,38 +411,51 @@ def main(argv: Optional[List[str]] = None) -> int:
         else:
             rt["turn"] = len(kept) + 1
             kept.append(rt)
+    return kept, excluded
 
-    # Detect existing archive
-    out_dir = args.out_dir.expanduser().resolve()
+
+def resolve_archive_name(
+    args: argparse.Namespace,
+    out_dir: Path,
+    conv_id: str,
+    kept: list[dict[str, Any]],
+) -> tuple[str, int]:
     existing_name, existing_last_turn = find_existing_archive(out_dir, conv_id)
     if args.chat_name:
         chat_name = args.chat_name
-        full_md = out_dir / ("%s_full.md" % chat_name)
+        full_md = out_dir / f"{chat_name}_full.md"
         if full_md.is_file():
             turn_nums = [int(n) for n in TURN_ANCHOR_RE.findall(full_md.read_text(encoding="utf-8"))]
             existing_last_turn = max(turn_nums) if turn_nums else 0
-    elif existing_name:
-        chat_name = existing_name
-    else:
-        first_txt = kept[0]["user_text"] if kept else conv_id[:8]
-        date_prefix = (kept[0]["user_time"][:10] if kept and kept[0]["user_time"] else datetime.now().strftime("%Y-%m-%d"))
-        slug = sanitize_filename(first_txt, max_len=40) or conv_id[:8]
-        chat_name = "%s_%s" % (date_prefix, slug)
+        return chat_name, existing_last_turn
+    if existing_name:
+        return existing_name, existing_last_turn
 
-    full_md = out_dir / ("%s_full.md" % chat_name)
-    summary_md = out_dir / ("%s_summary.md" % chat_name)
-    files_dir = out_dir / ("%s_files" % chat_name)
-    since_turn = args.since_turn if args.since_turn is not None else existing_last_turn
+    first_txt = kept[0]["user_text"] if kept else conv_id[:8]
+    date_prefix = (
+        kept[0]["user_time"][:10]
+        if kept and kept[0]["user_time"]
+        else datetime.now().strftime("%Y-%m-%d")
+    )
+    slug = sanitize_filename(first_txt, max_len=40) or conv_id[:8]
+    return f"{date_prefix}_{slug}", existing_last_turn
 
+
+def collect_returned_turns(
+    kept: list[dict[str, Any]],
+    since_turn: int,
+    files_dir: Path,
+    no_copy: bool,
+) -> tuple[list[dict[str, Any]], int, int]:
     copied_files = 0
     missing_files = 0
-    returned_turns: List[Dict[str, Any]] = []
+    returned_turns: list[dict[str, Any]] = []
     for rt in kept:
         if rt["turn"] <= since_turn:
             continue
-        attachments: List[Dict[str, Any]] = []
+        attachments: list[dict[str, Any]] = []
         for seq, p_str in enumerate(rt["ref_paths"], 1):
-            att = copy_attachment(Path(p_str), files_dir, rt["turn"], seq, args.no_copy)
+            att = copy_attachment(Path(p_str), files_dir, rt["turn"], seq, no_copy)
             if att.get("missing"):
                 missing_files += 1
             elif att.get("action") == "copied":
@@ -445,17 +472,53 @@ def main(argv: Optional[List[str]] = None) -> int:
                 "assistant": rt["assistant"],
             }
         )
+    return returned_turns, copied_files, missing_files
 
-    created = kept[0]["user_time"] if kept else ""
-    updated = kept[-1]["user_time"] if kept else ""
+
+def write_json_output(payload: Any, output: Path | None, pretty: bool) -> None:
+    text = json.dumps(payload, ensure_ascii=False, indent=2 if pretty else None)
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.list:
+        payload: Any = {"source": "antigravity", "conversations": list_conversations(args.brain_dir)}
+        write_json_output(payload, args.output, args.pretty)
+        return 0
+
+    conv_id, tpath = resolve_transcript(args, parser)
+    if not tpath.is_file():
+        print(f"Error: transcript not found: {tpath}", file=sys.stderr)
+        return 1
+
+    raw_turns = group_raw_turns(load_jsonl_with_full(tpath))
+    kept, excluded = filter_turns(raw_turns, args)
+
+    out_dir = args.out_dir.expanduser().resolve()
+    chat_name, existing_last_turn = resolve_archive_name(args, out_dir, conv_id, kept)
+    full_md = out_dir / f"{chat_name}_full.md"
+    summary_md = out_dir / f"{chat_name}_summary.md"
+    files_dir = out_dir / f"{chat_name}_files"
+    since_turn = args.since_turn if args.since_turn is not None else existing_last_turn
+
+    returned_turns, copied_files, missing_files = collect_returned_turns(
+        kept, since_turn, files_dir, args.no_copy
+    )
 
     result = {
         "source": "antigravity",
         "conversation": {
             "id": conv_id,
             "transcript_path": str(tpath),
-            "created": created,
-            "updated": updated,
+            "created": kept[0]["user_time"] if kept else "",
+            "updated": kept[-1]["user_time"] if kept else "",
         },
         "archive": {
             "out_dir": str(out_dir),
@@ -476,13 +539,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "excluded": excluded,
         "turns": returned_turns,
     }
-
-    text = json.dumps(result, ensure_ascii=False, indent=2 if args.pretty else None)
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text + "\n", encoding="utf-8")
-    else:
-        print(text)
+    write_json_output(result, args.output, args.pretty)
     return 0
 
 
