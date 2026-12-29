@@ -72,6 +72,14 @@ git clone https://github.com/hfukumori/chat-to-md.git "$env:USERPROFILE\.gemini\
 
 ### OpenCode
 
+#### 方法 1: OpenCode から直接インストール（おすすめ）
+
+OpenCode を **Build モード** にして、チャット上でそのまま依頼します。
+
+> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.config/opencode/skills/chat-to-md`）にインストールして」
+
+#### 方法 2: 手動（CLI）
+
 **macOS / Linux:**
 
 ```bash

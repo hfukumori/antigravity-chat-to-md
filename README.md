@@ -72,6 +72,14 @@ git clone https://github.com/hfukumori/chat-to-md.git "$env:USERPROFILE\.gemini\
 
 ### OpenCode
 
+#### Option 1: Install via OpenCode (Recommended)
+
+Switch OpenCode to **Build mode** and paste this prompt:
+
+> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into my global skills directory (`~/.config/opencode/skills/chat-to-md`)."*
+
+#### Option 2: Manual CLI
+
 **macOS / Linux:**
 
 ```bash
