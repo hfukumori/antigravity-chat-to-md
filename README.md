@@ -2,14 +2,14 @@ English | [日本語](./README.ja.md)
 
 # chat-to-md
 
-A multi-agent skill for **Antigravity**, **OpenCode**, and **Codex** (Desktop App / VS Code Extension / CLI) that converts and incrementally updates local conversation transcripts into structured, portable Markdown archives.
+A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude Code** (Desktop App / VS Code Extension / CLI) that converts and incrementally updates local conversation transcripts into structured, portable Markdown archives.
 
 ## Features
 
-- **Multi-Agent Support (Antigravity, OpenCode & Codex)**
-  - Uses a modular source-adapter architecture (`scripts/sources/antigravity.py`, `scripts/sources/opencode.py`, `scripts/sources/codex.py`) behind a single zero-dependency CLI (`scripts/extract.py`) with automatic source detection—designed to extend cleanly to other agents (such as Claude Code) in the future.
-  - Supports **Codex Desktop App, VS Code extension, and CLI** via their shared `~/.codex/sessions/` JSONL logs and `session_index.jsonl`.
-  - **Final-answer-only by default (all agents):** Omits intermediate tool-step commentary/progress messages across Antigravity, OpenCode, and Codex by default (pass `--include-commentary` to include them).
+- **Multi-Agent Support (Antigravity, OpenCode, Codex & Claude Code)**
+  - Uses a modular source-adapter architecture (`scripts/sources/antigravity.py`, `scripts/sources/opencode.py`, `scripts/sources/codex.py`, `scripts/sources/claude.py`) behind a single zero-dependency CLI (`scripts/extract.py`) with automatic source detection.
+  - Supports **Codex** and **Claude Code** across Desktop App, VS Code extension, and CLI via their shared local JSONL logs (`~/.codex/sessions/` and `~/.claude/projects/`).
+  - **Final-answer-only by default (all agents):** Omits intermediate tool-step commentary/progress messages across Antigravity, OpenCode, Codex, and Claude Code by default (pass `--include-commentary` to include them).
   - Reads OpenCode's SQLite database (`opencode.db`) strictly **read-only** (`mode=ro`, with automatic temporary-copy fallback when WAL-locked).
 - **Full Transcript (`<chat-name>_full.md`)**
   - Chronological User/Assistant turns (`Turn 1` – `Turn N`) with raw tool logs, internal reasoning traces, internal system messages, archive requests, and `[nolog]` / `[meta]` turns automatically excluded.
@@ -45,7 +45,7 @@ A multi-agent skill for **Antigravity**, **OpenCode**, and **Codex** (Desktop Ap
 
 ## Requirements
 
-- **Required:** Antigravity, OpenCode, or Codex (Desktop App / CLI). OpenCode falls back to `opencode session export` if Python is unavailable.
+- **Required:** Antigravity, OpenCode, Codex, or Claude Code (Desktop App / CLI). OpenCode falls back to `opencode session export` if Python is unavailable.
 - **Recommended:** **Python 3.9+** (standard library only — no `pip install` or `uv` needed). When Python is available, the skill automatically uses the bundled `scripts/extract.py` and `scripts/verify.py` for faster, lower-token, deterministic extraction and verification on long conversations.
 
 ## Installation
@@ -118,18 +118,42 @@ mkdir -p ~/.codex/skills
 ln -s ~/.gemini/config/skills/chat-to-md ~/.codex/skills/chat-to-md
 ```
 
+### Claude Code (Desktop App / CLI)
+
+#### Option 1: Install via Claude Code (Recommended)
+
+Paste this prompt into Claude Code:
+
+> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into my global skills directory (`~/.claude/skills/chat-to-md`)."*
+
+#### Option 2: Manual CLI
+
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/hfukumori/chat-to-md.git ~/.claude/skills/chat-to-md
+```
+
+*(If you already installed it for Antigravity, you can symlink it so a single `git pull` updates all agents:)*
+
+```bash
+mkdir -p ~/.claude/skills
+ln -s ~/.gemini/config/skills/chat-to-md ~/.claude/skills/chat-to-md
+```
+
 ### Updating
 
 ```bash
 git -C ~/.gemini/config/skills/chat-to-md pull
-# or for standalone OpenCode / Codex installs:
+# or for standalone OpenCode / Codex / Claude Code installs:
 git -C ~/.config/opencode/skills/chat-to-md pull
 git -C ~/.codex/skills/chat-to-md pull
+git -C ~/.claude/skills/chat-to-md pull
 ```
 
 ## Usage
 
-Ask Antigravity, OpenCode, or Codex naturally in chat:
+Ask Antigravity, OpenCode, Codex, or Claude Code naturally in chat:
 
 - *"Export this chat to Markdown."*
 - *"Archive this conversation as `my-topic`."*

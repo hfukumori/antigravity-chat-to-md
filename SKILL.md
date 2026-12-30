@@ -1,18 +1,18 @@
 ---
 name: chat-to-md
 description: >-
-  Convert and incrementally update Antigravity, OpenCode, or Codex conversation
-  transcripts (or externally exported Markdown chat log files) into structured,
-  readable Markdown archives: a full log (_full.md) with table of contents,
-  anchors, image thumbnails, and normalized KaTeX math, plus a structured
-  summary (_summary.md). Use when the user asks to export, archive, or convert
-  a chat, session, or Markdown chat log to full/summary archive format, or to
-  create/update _full.md and _summary.md.
+  Convert and incrementally update Antigravity, OpenCode, Codex, or Claude Code
+  conversation transcripts (or externally exported Markdown chat log files) into
+  structured, readable Markdown archives: a full log (_full.md) with table of
+  contents, anchors, image thumbnails, and normalized KaTeX math, plus a
+  structured summary (_summary.md). Use when the user asks to export, archive,
+  or convert a chat, session, or Markdown chat log to full/summary archive
+  format, or to create/update _full.md and _summary.md.
 ---
 
 # Chat Log to Markdown
 
-Convert and incrementally update local Antigravity, OpenCode, or Codex conversation transcripts into portable, easy-to-browse Markdown archives.
+Convert and incrementally update local Antigravity, OpenCode, Codex, or Claude Code conversation transcripts into portable, easy-to-browse Markdown archives.
 
 ## Language Convention
 - Match the language of section headings, collapsible labels, summaries, and optional file suffixes to the language of the source conversation (or the user's request).
@@ -34,15 +34,16 @@ Convert and incrementally update local Antigravity, OpenCode, or Codex conversat
     - Antigravity: `~/.gemini/config/skills/chat-to-md`
     - OpenCode: `~/.config/opencode/skills/chat-to-md`
     - Codex: `~/.codex/skills/chat-to-md` (or `~/.agents/skills/chat-to-md`)
+    - Claude Code: `~/.claude/skills/chat-to-md`
   ```bash
   # Extract turns to a temporary JSON file (use `py -3` or `python` on Windows)
-  # `--source` defaults to `auto` (detects Antigravity, OpenCode, or Codex automatically)
+  # `--source` defaults to `auto` (detects Antigravity, OpenCode, Codex, or Claude Code automatically)
   python3 <skill-dir>/scripts/extract.py \
     --conversation <conversation-or-session-id> \
     --out-dir ./chats \
     -o /tmp/chat-to-md-extract.json --pretty
 
-  # Search by session title substring (OpenCode / Codex; exits with code 2 and `candidates` if multiple match)
+  # Search by session title substring (OpenCode / Codex / Claude Code; exits with code 2 and `candidates` if multiple match)
   python3 <skill-dir>/scripts/extract.py \
     --source opencode --title "<partial-title>" \
     --out-dir ./chats \
@@ -53,18 +54,25 @@ Convert and incrementally update local Antigravity, OpenCode, or Codex conversat
     --out-dir ./chats \
     -o /tmp/chat-to-md-extract.json --pretty
 
+  python3 <skill-dir>/scripts/extract.py \
+    --source claude --title "<partial-title>" \
+    --out-dir ./chats \
+    -o /tmp/chat-to-md-extract.json --pretty
+
   # List available local conversations
   python3 <skill-dir>/scripts/extract.py --source antigravity --list --pretty
   python3 <skill-dir>/scripts/extract.py --source opencode --list --pretty
   python3 <skill-dir>/scripts/extract.py --source codex --list --pretty
+  python3 <skill-dir>/scripts/extract.py --source claude --list --pretty
   ```
   - Always inspect the `excluded` array in the output JSON; use `--exclude-turn <raw_turn>` for additional context-dependent meta turns or `--include-turn <raw_turn>` to override a false positive.
-  - **Commentary filtering (all sources):** By default, extraction keeps only final assistant answers (omitting intermediate tool-step progress/commentary messages across Antigravity, OpenCode, and Codex). Pass `--include-commentary` if the user explicitly wants intermediate progress/commentary messages included.
+  - **Commentary filtering (all sources):** By default, extraction keeps only final assistant answers (omitting intermediate tool-step progress/commentary messages across Antigravity, OpenCode, Codex, and Claude Code). Pass `--include-commentary` if the user explicitly wants intermediate progress/commentary messages included.
   - **OpenCode database safety:** OpenCode's SQLite database (`$OPENCODE_DATA_DIR/opencode.db` or `~/.local/share/opencode/opencode.db`) is always accessed **read-only** (`mode=ro`, with automatic temp-copy fallback if WAL-locked). Never modify `opencode.db`.
 - **Fallback (if Python is unavailable):**
   - **Antigravity:** Read `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` directly. For lines containing `truncated_fields`, read only the corresponding line from `transcript_full.jsonl`.
   - **OpenCode:** Run `opencode session export <ses_...>` and parse its JSON (`user` messages and `assistant` `text` parts only; omit `reasoning`, `tool`, and control events).
   - **Codex:** Read `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-<timestamp>-<session-id>.jsonl` (default `~/.codex/sessions/...`) directly; keep `response_item` `message` records (`role: "user"` excluding injected `<environment_context>` blocks, and `role: "assistant"` with `phase != "commentary"` unless commentary is requested).
+  - **Claude Code:** Read `$CLAUDE_CONFIG_DIR/projects/<encoded-cwd>/<session-id>.jsonl` (default `~/.claude/projects/...`) directly; keep non-sidechain, non-meta `user` records (excluding `tool_result`-only messages) and `assistant` `text` blocks (omitting `thinking`, `tool_use`, and `stop_reason: "tool_use"` commentary steps unless requested).
 - **External Markdown chat log input:** If the user supplies an externally exported Markdown chat log file, skip `scripts/extract.py` and parse its chronological User/Assistant turns directly. Preserve the original wording and code verbatim, and apply the same archive structure (Header Metadata—using the source filename/info instead of `Conversation ID` when unavailable—phase-based Table of Contents with collapsible prompt lists, Code Index when applicable, `#phase-...` / `#turn-NNN` anchors, KaTeX normalization, `INDEX.md` update, and `scripts/verify.py` verification).
 - Do not dump raw tool-call logs, internal reasoning traces, or internal system messages. Organize User and Assistant exchanges chronologically (`Turn 1` through `Turn N`), preserving headings, lists, code blocks, tables, blockquotes, and math formatting.
 - **Excluded turns** (omit both the user prompt and its assistant response; do not copy their attachments or consume turn numbers—number only archived turns sequentially from `Turn 1`):
@@ -90,7 +98,7 @@ Convert and incrementally update local Antigravity, OpenCode, or Codex conversat
    - **Preserve original body text and code verbatim**—do not rewrite, paraphrase, or modernize content (only add anchors, phase headings, image thumbnails, local `file://` link normalization, and math normalization).
 
 ## 4. Images & Attachments
-- Copy attached, generated, or referenced images and files (including inline Base64 images in OpenCode/Codex or database BLOB attachments in OpenCode) into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
+- Copy attached, generated, or referenced images and files (including inline Base64 images in OpenCode/Codex/Claude Code or database BLOB attachments in OpenCode) into `<chat-name>_files/`, prefixing filenames with the zero-padded turn number and sequence index (e.g., `turn_033_01_IMG_0421.png`).
 - If an attachment entry has `"missing": true`, do not emit a broken link; add a brief note in the turn body indicating the original file was unavailable.
 - **Image display height:** Combine `height` (fallback for GitHub, which strips inline `style`) with `style="height:auto; max-height:..."` (prevents upscaling small images in Antigravity IDE, VS Code, and Obsidian):
   - **In body:** `height="200" style="height:auto; max-height:200px;"`

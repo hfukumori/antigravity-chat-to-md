@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract Antigravity, OpenCode, or Codex conversation transcripts into agent-agnostic JSON.
+"""Extract Antigravity, OpenCode, Codex, or Claude Code transcripts into agent-agnostic JSON.
 
 Zero external dependencies (Python 3.9+ standard library only).
 Handles source-specific extraction via adapters in scripts/sources/,
@@ -34,6 +34,7 @@ from sources import (  # noqa: E402
     sanitize_filename,
 )
 from sources import antigravity as ag_source  # noqa: E402
+from sources import claude as claude_source  # noqa: E402
 from sources import codex as codex_source  # noqa: E402
 from sources import opencode as oc_source  # noqa: E402
 
@@ -238,11 +239,11 @@ def save_attachment(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Extract Antigravity, OpenCode, or Codex conversation transcripts to JSON."
+        description="Extract Antigravity, OpenCode, Codex, or Claude Code transcripts to JSON."
     )
     parser.add_argument(
         "--source",
-        choices=("auto", "antigravity", "opencode", "codex"),
+        choices=("auto", "antigravity", "opencode", "codex", "claude"),
         default="auto",
         help="Transcript source adapter (default: auto)",
     )
@@ -256,16 +257,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to Codex home directory (default: $CODEX_HOME or ~/.codex)",
     )
     parser.add_argument(
+        "--claude-dir",
+        type=Path,
+        default=None,
+        help="Path to Claude Code config directory (default: $CLAUDE_CONFIG_DIR or ~/.claude)",
+    )
+    parser.add_argument(
         "--conversation",
         "--session",
         dest="conversation",
         help="Conversation or session ID",
     )
-    parser.add_argument("--title", help="Session title substring to search (OpenCode / Codex)")
+    parser.add_argument(
+        "--title", help="Session title substring to search (OpenCode / Codex / Claude Code)"
+    )
     parser.add_argument(
         "--transcript",
         type=Path,
-        help="Direct path to Antigravity transcript.jsonl or Codex rollout-*.jsonl",
+        help="Direct path to Antigravity, Codex, or Claude Code JSONL transcript",
     )
     parser.add_argument("--out-dir", type=Path, default=Path("./chats"))
     parser.add_argument("--chat-name", help="Archive base name (without _full.md)")
@@ -289,6 +298,18 @@ def resolve_codex_dir(args: argparse.Namespace) -> Path:
     return (args.codex_dir or codex_source.default_codex_dir()).expanduser()
 
 
+def resolve_claude_dir(args: argparse.Namespace) -> Path:
+    return (args.claude_dir or claude_source.default_claude_dir()).expanduser()
+
+
+def detect_source_from_transcript(tpath: Path) -> str:
+    if codex_source.is_codex_transcript(tpath):
+        return "codex"
+    if claude_source.is_claude_transcript(tpath):
+        return "claude"
+    return "antigravity"
+
+
 def detect_source_from_conversation(args: argparse.Namespace) -> str | None:
     conv = (args.conversation or "").strip()
     if not conv:
@@ -300,17 +321,23 @@ def detect_source_from_conversation(args: argparse.Namespace) -> str | None:
         return "antigravity"
     if codex_source.find_rollout_by_id(resolve_codex_dir(args), conv) is not None:
         return "codex"
+    if claude_source.find_session_by_id(resolve_claude_dir(args), conv) is not None:
+        return "claude"
     return None
 
 
 def detect_source_from_environment(args: argparse.Namespace) -> str:
-    if args.title:
-        return "opencode" if oc_source.default_db_path().is_file() else "codex"
-    if not args.brain_dir.is_dir():
-        if oc_source.default_db_path().is_file():
-            return "opencode"
-        if (resolve_codex_dir(args) / "sessions").is_dir():
-            return "codex"
+    candidates = [
+        (oc_source.default_db_path().is_file(), "opencode"),
+        ((resolve_codex_dir(args) / "sessions").is_dir(), "codex"),
+        ((resolve_claude_dir(args) / "projects").is_dir(), "claude"),
+    ]
+    if args.title or not args.brain_dir.is_dir():
+        for available, name in candidates:
+            if available:
+                return name
+        if args.title:
+            return "claude"
     return "antigravity"
 
 
@@ -318,12 +345,13 @@ def detect_source(args: argparse.Namespace) -> str:
     if args.source != "auto":
         return args.source
     if args.transcript is not None:
-        tpath = args.transcript.expanduser()
-        return "codex" if codex_source.is_codex_transcript(tpath) else "antigravity"
+        return detect_source_from_transcript(args.transcript.expanduser())
     if args.db is not None:
         return "opencode"
     if args.codex_dir is not None:
         return "codex"
+    if args.claude_dir is not None:
+        return "claude"
     return detect_source_from_conversation(args) or detect_source_from_environment(args)
 
 
@@ -443,6 +471,8 @@ def handle_list(source: str, args: argparse.Namespace) -> int:
         conversations = oc_source.list_conversations(db_path)
     elif source == "codex":
         conversations = codex_source.list_conversations(resolve_codex_dir(args))
+    elif source == "claude":
+        conversations = claude_source.list_conversations(resolve_claude_dir(args))
     else:
         conversations = ag_source.list_conversations(args.brain_dir)
     payload = {"source": source, "conversations": conversations}
@@ -467,6 +497,14 @@ def run_extraction(
             args.title,
             args.transcript,
             resolve_codex_dir(args),
+            include_commentary=args.include_commentary,
+        )
+    if source == "claude":
+        return claude_source.extract_conversation(
+            args.conversation,
+            args.title,
+            args.transcript,
+            resolve_claude_dir(args),
             include_commentary=args.include_commentary,
         )
     return (

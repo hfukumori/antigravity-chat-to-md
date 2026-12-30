@@ -2,14 +2,14 @@
 
 # chat-to-md
 
-**Antigravity**・**OpenCode**・**Codex**（デスクトップアプリ / VS Code 拡張 / CLI）のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのマルチエージェント対応スキルです。
+**Antigravity**・**OpenCode**・**Codex**・**Claude Code**（デスクトップアプリ / VS Code 拡張 / CLI）のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのマルチエージェント対応スキルです。
 
 ## 主な機能
 
-- **マルチエージェント対応（Antigravity / OpenCode / Codex）**
-  - ゼロ依存の共通 CLI（`scripts/extract.py`）の背後にソース別アダプタ（`scripts/sources/antigravity.py` / `scripts/sources/opencode.py` / `scripts/sources/codex.py`）を分離した設計で、ID やログ形式からソースを自動判別します。将来的な Claude Code 等への拡張も容易です。
-  - **Codex**（デスクトップアプリ・VS Code 拡張・CLI 共通の `~/.codex/sessions/` JSONL および `session_index.jsonl`）に対応。
-  - **全エージェント共通で最終回答のみをデフォルト抽出:** Antigravity・OpenCode・Codex いずれでもツール実行中の途中経過メッセージ（commentary）をデフォルトで除外し、`--include-commentary` 指定時のみ含めます。
+- **マルチエージェント対応（Antigravity / OpenCode / Codex / Claude Code）**
+  - ゼロ依存の共通 CLI（`scripts/extract.py`）の背後にソース別アダプタ（`scripts/sources/antigravity.py` / `opencode.py` / `codex.py` / `claude.py`）を分離した設計で、ID やログ形式からソースを自動判別します。
+  - **Codex** および **Claude Code** のデスクトップアプリ・VS Code 拡張・CLI 共通のローカル JSONL ログ（`~/.codex/sessions/`・`~/.claude/projects/`）に対応。
+  - **全エージェント共通で最終回答のみをデフォルト抽出:** Antigravity・OpenCode・Codex・Claude Code いずれでもツール実行中の途中経過メッセージ（commentary）をデフォルトで除外し、`--include-commentary` 指定時のみ含めます。
   - OpenCode の SQLite データベース（`opencode.db`）は常に **読み取り専用**（`mode=ro`、WAL ロック時は一時コピーへ自動フォールバック）で安全に参照します。
 - **全文ログ（`<チャット名>_full.md`）**
   - 内部システムメッセージや内部思考（reasoning）、ツール実行ログ、アーカイブ依頼ターン、`[nolog]` / `[meta]` 付きの発言を自動で除外し、User / Assistant のやり取りを時系列（`Turn 1` 〜 `Turn N`）に整理します。
@@ -45,7 +45,7 @@
 
 ## 動作環境
 
-- **必須:** Antigravity、OpenCode、または Codex（デスクトップアプリ / CLI）。OpenCode で Python 不在時は `opencode session export` へフォールバックします。
+- **必須:** Antigravity、OpenCode、Codex、または Claude Code（デスクトップアプリ / CLI）。OpenCode で Python 不在時は `opencode session export` へフォールバックします。
 - **推奨:** **Python 3.9 以上**（標準ライブラリのみ・`pip install` や `uv` は不要）。Python が利用できる環境では、同梱の補助スクリプト（`scripts/extract.py` / `scripts/verify.py`）を自動で使用し、長い会話でも高速・省トークン・高精度に抽出と検証を行えます。
 
 ## インストール
@@ -118,18 +118,42 @@ mkdir -p ~/.codex/skills
 ln -s ~/.gemini/config/skills/chat-to-md ~/.codex/skills/chat-to-md
 ```
 
+### Claude Code（デスクトップアプリ / CLI）
+
+#### 方法 1: Claude Code から直接インストール（おすすめ）
+
+チャット上でそのまま依頼します。
+
+> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.claude/skills/chat-to-md`）にインストールして」
+
+#### 方法 2: 手動（CLI）
+
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/hfukumori/chat-to-md.git ~/.claude/skills/chat-to-md
+```
+
+*（すでに Antigravity 用にインストールしている場合、シンボリックリンクにしておくと1回の `git pull` でまとめて更新できます）*
+
+```bash
+mkdir -p ~/.claude/skills
+ln -s ~/.gemini/config/skills/chat-to-md ~/.claude/skills/chat-to-md
+```
+
 ### アップデート
 
 ```bash
 git -C ~/.gemini/config/skills/chat-to-md pull
-# OpenCode / Codex 単体で clone した場合:
+# OpenCode / Codex / Claude Code 単体で clone した場合:
 git -C ~/.config/opencode/skills/chat-to-md pull
 git -C ~/.codex/skills/chat-to-md pull
+git -C ~/.claude/skills/chat-to-md pull
 ```
 
 ## 使い方
 
-Antigravity・OpenCode・Codex のチャット上でそのまま依頼するだけで発火します。
+Antigravity・OpenCode・Codex・Claude Code のチャット上でそのまま依頼するだけで発火します。
 
 - 「このチャットを Markdown 化して」
 - 「この会話を `my-topic` という名前でアーカイブして」
