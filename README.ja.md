@@ -2,12 +2,13 @@
 
 # chat-to-md
 
-**Antigravity** および **OpenCode** のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのマルチエージェント対応スキルです。
+**Antigravity**・**OpenCode**・**Codex**（デスクトップアプリ / VS Code 拡張 / CLI）のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのマルチエージェント対応スキルです。
 
 ## 主な機能
 
-- **マルチエージェント対応（Antigravity / OpenCode）**
-  - ゼロ依存の共通 CLI（`scripts/extract.py`）の背後にソース別アダプタ（`scripts/sources/antigravity.py` / `scripts/sources/opencode.py`）を分離した設計で、ID やオプションからソースを自動判別します。将来的な Claude Code / Codex 等への拡張も容易です。
+- **マルチエージェント対応（Antigravity / OpenCode / Codex）**
+  - ゼロ依存の共通 CLI（`scripts/extract.py`）の背後にソース別アダプタ（`scripts/sources/antigravity.py` / `scripts/sources/opencode.py` / `scripts/sources/codex.py`）を分離した設計で、ID やログ形式からソースを自動判別します。将来的な Claude Code 等への拡張も容易です。
+  - **Codex**（デスクトップアプリ・VS Code 拡張・CLI 共通の `~/.codex/sessions/` JSONL および `session_index.jsonl`）に対応。デフォルトでは最終回答（`final_answer`）のみを抽出し、`--include-commentary` で途中経過メッセージも含められます。
   - OpenCode の SQLite データベース（`opencode.db`）は常に **読み取り専用**（`mode=ro`、WAL ロック時は一時コピーへ自動フォールバック）で安全に参照します。
 - **全文ログ（`<チャット名>_full.md`）**
   - 内部システムメッセージや内部思考（reasoning）、ツール実行ログ、アーカイブ依頼ターン、`[nolog]` / `[meta]` 付きの発言を自動で除外し、User / Assistant のやり取りを時系列（`Turn 1` 〜 `Turn N`）に整理します。
@@ -43,7 +44,7 @@
 
 ## 動作環境
 
-- **必須:** Antigravity または OpenCode（Antigravity 単体でそのまま動作します。OpenCode で Python 不在時は `opencode session export` へフォールバックします）。
+- **必須:** Antigravity、OpenCode、または Codex（デスクトップアプリ / CLI）。OpenCode で Python 不在時は `opencode session export` へフォールバックします。
 - **推奨:** **Python 3.9 以上**（標準ライブラリのみ・`pip install` や `uv` は不要）。Python が利用できる環境では、同梱の補助スクリプト（`scripts/extract.py` / `scripts/verify.py`）を自動で使用し、長い会話でも高速・省トークン・高精度に抽出と検証を行えます。
 
 ## インストール
@@ -93,17 +94,41 @@ mkdir -p ~/.config/opencode/skills
 ln -s ~/.gemini/config/skills/chat-to-md ~/.config/opencode/skills/chat-to-md
 ```
 
+### Codex（デスクトップアプリ / CLI）
+
+#### 方法 1: Codex から直接インストール（おすすめ）
+
+チャット上でそのまま依頼します。
+
+> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.codex/skills/chat-to-md`）にインストールして」
+
+#### 方法 2: 手動（CLI）
+
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/hfukumori/chat-to-md.git ~/.codex/skills/chat-to-md
+```
+
+*（すでに Antigravity 用にインストールしている場合、シンボリックリンクにしておくと1回の `git pull` でまとめて更新できます）*
+
+```bash
+mkdir -p ~/.codex/skills
+ln -s ~/.gemini/config/skills/chat-to-md ~/.codex/skills/chat-to-md
+```
+
 ### アップデート
 
 ```bash
 git -C ~/.gemini/config/skills/chat-to-md pull
-# OpenCode 単体で clone した場合:
+# OpenCode / Codex 単体で clone した場合:
 git -C ~/.config/opencode/skills/chat-to-md pull
+git -C ~/.codex/skills/chat-to-md pull
 ```
 
 ## 使い方
 
-Antigravity や OpenCode のチャット上でそのまま依頼するだけで発火します。
+Antigravity・OpenCode・Codex のチャット上でそのまま依頼するだけで発火します。
 
 - 「このチャットを Markdown 化して」
 - 「この会話を `my-topic` という名前でアーカイブして」

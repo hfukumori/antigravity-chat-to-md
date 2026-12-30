@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract Antigravity or OpenCode conversation transcripts into agent-agnostic JSON.
+"""Extract Antigravity, OpenCode, or Codex conversation transcripts into agent-agnostic JSON.
 
 Zero external dependencies (Python 3.9+ standard library only).
 Handles source-specific extraction via adapters in scripts/sources/,
@@ -34,6 +34,7 @@ from sources import (  # noqa: E402
     sanitize_filename,
 )
 from sources import antigravity as ag_source  # noqa: E402
+from sources import codex as codex_source  # noqa: E402
 from sources import opencode as oc_source  # noqa: E402
 
 DEFAULT_EXCLUDE_TAGS = {
@@ -237,11 +238,11 @@ def save_attachment(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Extract Antigravity or OpenCode conversation transcripts to structured JSON."
+        description="Extract Antigravity, OpenCode, or Codex conversation transcripts to JSON."
     )
     parser.add_argument(
         "--source",
-        choices=("auto", "antigravity", "opencode"),
+        choices=("auto", "antigravity", "opencode", "codex"),
         default="auto",
         help="Transcript source adapter (default: auto)",
     )
@@ -249,13 +250,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--brain-dir", type=Path, default=ag_source.default_brain_dir())
     parser.add_argument("--db", type=Path, default=None, help="Path to OpenCode opencode.db")
     parser.add_argument(
+        "--codex-dir",
+        type=Path,
+        default=None,
+        help="Path to Codex home directory (default: $CODEX_HOME or ~/.codex)",
+    )
+    parser.add_argument(
         "--conversation",
         "--session",
         dest="conversation",
-        help="Conversation or OpenCode session ID",
+        help="Conversation or session ID",
     )
-    parser.add_argument("--title", help="OpenCode session title substring to search")
-    parser.add_argument("--transcript", type=Path, help="Direct path to Antigravity transcript.jsonl")
+    parser.add_argument("--title", help="Session title substring to search (OpenCode / Codex)")
+    parser.add_argument(
+        "--transcript",
+        type=Path,
+        help="Direct path to Antigravity transcript.jsonl or Codex rollout-*.jsonl",
+    )
     parser.add_argument("--out-dir", type=Path, default=Path("./chats"))
     parser.add_argument("--chat-name", help="Archive base name (without _full.md)")
     parser.add_argument("--since-turn", type=int, default=None, help="Only return turns > N")
@@ -263,24 +274,57 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--include-turn", help="raw_turn numbers/ranges to force-include")
     parser.add_argument("--exclude-tag", action="append", default=[], help="Extra exclusion tag")
     parser.add_argument("--no-auto-exclude", action="store_true", help="Disable heuristic auto-exclusion")
+    parser.add_argument(
+        "--include-commentary",
+        action="store_true",
+        help="Include intermediate assistant commentary messages (Codex; default: final answers only)",
+    )
     parser.add_argument("--no-copy", action="store_true", help="Do not copy attachments")
     parser.add_argument("-o", "--output", type=Path, help="Write JSON output to file")
     parser.add_argument("--pretty", action="store_true", help="Pretty-print JSON")
     return parser
 
 
+def resolve_codex_dir(args: argparse.Namespace) -> Path:
+    return (args.codex_dir or codex_source.default_codex_dir()).expanduser()
+
+
+def detect_source_from_conversation(args: argparse.Namespace) -> str | None:
+    conv = (args.conversation or "").strip()
+    if not conv:
+        return None
+    if conv.startswith("ses_"):
+        return "opencode"
+    ag_path = args.brain_dir / conv / ".system_generated" / "logs" / "transcript.jsonl"
+    if ag_path.is_file():
+        return "antigravity"
+    if codex_source.find_rollout_by_id(resolve_codex_dir(args), conv) is not None:
+        return "codex"
+    return None
+
+
+def detect_source_from_environment(args: argparse.Namespace) -> str:
+    if args.title:
+        return "opencode" if oc_source.default_db_path().is_file() else "codex"
+    if not args.brain_dir.is_dir():
+        if oc_source.default_db_path().is_file():
+            return "opencode"
+        if (resolve_codex_dir(args) / "sessions").is_dir():
+            return "codex"
+    return "antigravity"
+
+
 def detect_source(args: argparse.Namespace) -> str:
     if args.source != "auto":
         return args.source
     if args.transcript is not None:
-        return "antigravity"
-    is_opencode = (
-        args.db is not None
-        or bool(args.title)
-        or bool(args.conversation and args.conversation.strip().startswith("ses_"))
-        or (not args.conversation and not args.brain_dir.is_dir() and oc_source.default_db_path().is_file())
-    )
-    return "opencode" if is_opencode else "antigravity"
+        tpath = args.transcript.expanduser()
+        return "codex" if codex_source.is_codex_transcript(tpath) else "antigravity"
+    if args.db is not None:
+        return "opencode"
+    if args.codex_dir is not None:
+        return "codex"
+    return detect_source_from_conversation(args) or detect_source_from_environment(args)
 
 
 def filter_turns(
@@ -397,6 +441,8 @@ def handle_list(source: str, args: argparse.Namespace) -> int:
     if source == "opencode":
         db_path = (args.db or oc_source.default_db_path()).expanduser()
         conversations = oc_source.list_conversations(db_path)
+    elif source == "codex":
+        conversations = codex_source.list_conversations(resolve_codex_dir(args))
     else:
         conversations = ag_source.list_conversations(args.brain_dir)
     payload = {"source": source, "conversations": conversations}
@@ -410,6 +456,14 @@ def run_extraction(
     if source == "opencode":
         db_path = (args.db or oc_source.default_db_path()).expanduser()
         return oc_source.extract_conversation(args.conversation, args.title, db_path)
+    if source == "codex":
+        return codex_source.extract_conversation(
+            args.conversation,
+            args.title,
+            args.transcript,
+            resolve_codex_dir(args),
+            include_commentary=args.include_commentary,
+        )
     return ag_source.extract_conversation(args.conversation, args.transcript, args.brain_dir), None
 
 
