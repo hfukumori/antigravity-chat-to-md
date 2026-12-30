@@ -30,6 +30,11 @@
 
   > <a href="./assets/screenshot_body_image_ja.jpg"><img src="./assets/screenshot_body_image_ja.jpg" alt="画像サムネイル付き本文ターン" height="200" style="height:auto; max-height:200px;"></a>
 
+- **索引ファイル（`INDEX.md`）**
+  - デフォルトで出力ディレクトリ内（`chats/INDEX.md`）に `INDEX.md` を自動生成・更新します。既存の `INDEX.md` がある場合は、手動で整理したセクション構成を崩さずに更新します。
+
+  > <a href="./assets/screenshot_index_ja.png"><img src="./assets/screenshot_index_ja.png" alt="チャットアーカイブ索引 INDEX.md" height="200" style="height:auto; max-height:200px;"></a>
+
 - **KaTeX / LaTeX 数式の正規化**
   - リスト内などで KaTeX パースエラーが起きないよう、すべての `$$ ... $$` ディスプレイ数式ブロックのインデントと前後空行を自動整形します。
 - **差分更新（インクリメンタル追記）**
@@ -38,10 +43,6 @@
   - スキル定義自体は英語ですが、見出し・ラベル・サマリーは元の会話（または依頼）の言語（日本語・英語など）に自動で合わせます。
 - **外部エクスポート済み Markdown チャットログの取り込み**
   - 外部からエクスポートされた Markdown 形式のチャットログファイルも入力として受け付け、原文を保ったままフェーズ別目次・折り畳み質問一覧・アンカー・KaTeX 整形付きの `_full.md`（および `_summary.md`）へ変換できます。
-- **索引ファイル（`INDEX.md`）**
-  - デフォルトで出力ディレクトリ内（`chats/INDEX.md`）に `INDEX.md` を自動生成・更新します。既存の `INDEX.md` がある場合は、手動で整理したセクション構成を崩さずに更新します。
-
-  > <a href="./assets/screenshot_index_ja.png"><img src="./assets/screenshot_index_ja.png" alt="チャットアーカイブ索引 INDEX.md" height="200" style="height:auto; max-height:200px;"></a>
 
 ## 動作環境
 

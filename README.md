@@ -30,6 +30,11 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
 
   > <a href="./assets/screenshot_body_image_en.png"><img src="./assets/screenshot_body_image_en.png" alt="Turn with embedded image thumbnail" height="200" style="height:auto; max-height:200px;"></a>
 
+- **Index File (`INDEX.md`)**
+  - Automatically creates and maintains `INDEX.md` inside the output directory (`chats/INDEX.md`) by default. When updating an existing `INDEX.md`, your manual section layout is preserved.
+
+  > <a href="./assets/screenshot_index_en.png"><img src="./assets/screenshot_index_en.png" alt="Chat archive index (INDEX.md)" height="200" style="height:auto; max-height:200px;"></a>
+
 - **KaTeX / LaTeX Normalization**
   - Aligns indentation and ensures surrounding blank lines on all `$$ ... $$` display math blocks to prevent KaTeX parse errors inside lists.
 - **Incremental Updates**
@@ -38,10 +43,6 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
   - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
 - **External Markdown Chat Log Import**
   - Also accepts externally exported Markdown chat log files and reformats them into the same `_full.md` archive structure (with phase-based TOC, collapsible prompt lists, anchors, KaTeX normalization, and optional `_summary.md`) while preserving the original text verbatim.
-- **Index File (`INDEX.md`)**
-  - Automatically creates and maintains `INDEX.md` inside the output directory (`chats/INDEX.md`) by default. When updating an existing `INDEX.md`, your manual section layout is preserved.
-
-  > <a href="./assets/screenshot_index_en.png"><img src="./assets/screenshot_index_en.png" alt="Chat archive index (INDEX.md)" height="200" style="height:auto; max-height:200px;"></a>
 
 ## Requirements
 
