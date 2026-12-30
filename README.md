@@ -8,7 +8,8 @@ A multi-agent skill for **Antigravity**, **OpenCode**, and **Codex** (Desktop Ap
 
 - **Multi-Agent Support (Antigravity, OpenCode & Codex)**
   - Uses a modular source-adapter architecture (`scripts/sources/antigravity.py`, `scripts/sources/opencode.py`, `scripts/sources/codex.py`) behind a single zero-dependency CLI (`scripts/extract.py`) with automatic source detection—designed to extend cleanly to other agents (such as Claude Code) in the future.
-  - Supports **Codex Desktop App, VS Code extension, and CLI** via their shared `~/.codex/sessions/` JSONL logs and `session_index.jsonl`, keeping final assistant answers by default (`--include-commentary` to also include intermediate progress messages).
+  - Supports **Codex Desktop App, VS Code extension, and CLI** via their shared `~/.codex/sessions/` JSONL logs and `session_index.jsonl`.
+  - **Final-answer-only by default (all agents):** Omits intermediate tool-step commentary/progress messages across Antigravity, OpenCode, and Codex by default (pass `--include-commentary` to include them).
   - Reads OpenCode's SQLite database (`opencode.db`) strictly **read-only** (`mode=ro`, with automatic temporary-copy fallback when WAL-locked).
 - **Full Transcript (`<chat-name>_full.md`)**
   - Chronological User/Assistant turns (`Turn 1` – `Turn N`) with raw tool logs, internal reasoning traces, internal system messages, archive requests, and `[nolog]` / `[meta]` turns automatically excluded.

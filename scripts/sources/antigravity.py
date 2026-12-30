@@ -107,7 +107,10 @@ def collect_structured_media(entry: dict[str, Any], refs: list[str]) -> None:
                 refs.append(p)
 
 
-def group_raw_turns(entries: list[dict[str, Any]]) -> list[RawTurn]:
+def group_raw_turns(
+    entries: list[dict[str, Any]],
+    include_commentary: bool = False,
+) -> list[RawTurn]:
     raw_turns: list[RawTurn] = []
     cur: RawTurn | None = None
     for entry in entries:
@@ -129,12 +132,16 @@ def group_raw_turns(entries: list[dict[str, Any]]) -> list[RawTurn]:
                 attachments=attachments,
             )
         elif etype == "PLANNER_RESPONSE" and cur is not None:
+            has_tool_calls = bool(entry.get("tool_calls"))
+            if not include_commentary and has_tool_calls:
+                continue
             txt = (entry.get("content") or "").strip()
             if txt:
                 cur.assistant.append(
                     {
                         "time": entry.get("created_at") or "",
                         "model": entry.get("model") or "",
+                        "phase": "commentary" if has_tool_calls else "final_answer",
                         "text": txt,
                     }
                 )
@@ -203,12 +210,16 @@ def extract_conversation(
     conv_id: str | None,
     transcript: Path | None,
     brain_dir: Path,
+    include_commentary: bool = False,
 ) -> ExtractedConversation:
     cid, tpath = resolve_transcript(conv_id, transcript, brain_dir)
     if not tpath.is_file():
         raise FileNotFoundError(f"transcript not found: {tpath}")
 
-    raw_turns = group_raw_turns(load_jsonl_with_full(tpath))
+    raw_turns = group_raw_turns(
+        load_jsonl_with_full(tpath),
+        include_commentary=include_commentary,
+    )
     return ExtractedConversation(
         source="antigravity",
         conv_id=cid,

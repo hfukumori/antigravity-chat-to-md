@@ -277,7 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--include-commentary",
         action="store_true",
-        help="Include intermediate assistant commentary messages (Codex; default: final answers only)",
+        help="Include intermediate assistant commentary messages (default: final answers only)",
     )
     parser.add_argument("--no-copy", action="store_true", help="Do not copy attachments")
     parser.add_argument("-o", "--output", type=Path, help="Write JSON output to file")
@@ -455,7 +455,12 @@ def run_extraction(
 ) -> tuple[ExtractedConversation | None, list[dict[str, Any]] | None]:
     if source == "opencode":
         db_path = (args.db or oc_source.default_db_path()).expanduser()
-        return oc_source.extract_conversation(args.conversation, args.title, db_path)
+        return oc_source.extract_conversation(
+            args.conversation,
+            args.title,
+            db_path,
+            include_commentary=args.include_commentary,
+        )
     if source == "codex":
         return codex_source.extract_conversation(
             args.conversation,
@@ -464,7 +469,15 @@ def run_extraction(
             resolve_codex_dir(args),
             include_commentary=args.include_commentary,
         )
-    return ag_source.extract_conversation(args.conversation, args.transcript, args.brain_dir), None
+    return (
+        ag_source.extract_conversation(
+            args.conversation,
+            args.transcript,
+            args.brain_dir,
+            include_commentary=args.include_commentary,
+        ),
+        None,
+    )
 
 
 def build_result_payload(

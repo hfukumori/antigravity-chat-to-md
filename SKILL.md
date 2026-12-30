@@ -59,7 +59,7 @@ Convert and incrementally update local Antigravity, OpenCode, or Codex conversat
   python3 <skill-dir>/scripts/extract.py --source codex --list --pretty
   ```
   - Always inspect the `excluded` array in the output JSON; use `--exclude-turn <raw_turn>` for additional context-dependent meta turns or `--include-turn <raw_turn>` to override a false positive.
-  - **Codex commentary filtering:** By default, Codex extraction keeps only final assistant answers (`phase != "commentary"`). Pass `--include-commentary` if the user explicitly wants intermediate progress/commentary messages included.
+  - **Commentary filtering (all sources):** By default, extraction keeps only final assistant answers (omitting intermediate tool-step progress/commentary messages across Antigravity, OpenCode, and Codex). Pass `--include-commentary` if the user explicitly wants intermediate progress/commentary messages included.
   - **OpenCode database safety:** OpenCode's SQLite database (`$OPENCODE_DATA_DIR/opencode.db` or `~/.local/share/opencode/opencode.db`) is always accessed **read-only** (`mode=ro`, with automatic temp-copy fallback if WAL-locked). Never modify `opencode.db`.
 - **Fallback (if Python is unavailable):**
   - **Antigravity:** Read `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` directly. For lines containing `truncated_fields`, read only the corresponding line from `transcript_full.jsonl`.

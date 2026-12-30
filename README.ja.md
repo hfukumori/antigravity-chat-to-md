@@ -8,7 +8,8 @@
 
 - **マルチエージェント対応（Antigravity / OpenCode / Codex）**
   - ゼロ依存の共通 CLI（`scripts/extract.py`）の背後にソース別アダプタ（`scripts/sources/antigravity.py` / `scripts/sources/opencode.py` / `scripts/sources/codex.py`）を分離した設計で、ID やログ形式からソースを自動判別します。将来的な Claude Code 等への拡張も容易です。
-  - **Codex**（デスクトップアプリ・VS Code 拡張・CLI 共通の `~/.codex/sessions/` JSONL および `session_index.jsonl`）に対応。デフォルトでは最終回答（`final_answer`）のみを抽出し、`--include-commentary` で途中経過メッセージも含められます。
+  - **Codex**（デスクトップアプリ・VS Code 拡張・CLI 共通の `~/.codex/sessions/` JSONL および `session_index.jsonl`）に対応。
+  - **全エージェント共通で最終回答のみをデフォルト抽出:** Antigravity・OpenCode・Codex いずれでもツール実行中の途中経過メッセージ（commentary）をデフォルトで除外し、`--include-commentary` 指定時のみ含めます。
   - OpenCode の SQLite データベース（`opencode.db`）は常に **読み取り専用**（`mode=ro`、WAL ロック時は一時コピーへ自動フォールバック）で安全に参照します。
 - **全文ログ（`<チャット名>_full.md`）**
   - 内部システムメッセージや内部思考（reasoning）、ツール実行ログ、アーカイブ依頼ターン、`[nolog]` / `[meta]` 付きの発言を自動で除外し、User / Assistant のやり取りを時系列（`Turn 1` 〜 `Turn N`）に整理します。

@@ -320,8 +320,12 @@ def collect_db_blobs(
     return items
 
 
-def assistant_text_parts(conn: sqlite3.Connection, message_id: str, data: dict[str, Any]) -> list[str]:
+def assistant_text_parts(
+    conn: sqlite3.Connection, message_id: str, data: dict[str, Any]
+) -> tuple[list[str], bool]:
+    """Return (text_parts, has_tool_part) for an OpenCode assistant message."""
     parts: list[str] = []
+    has_tool_part = False
     try:
         rows = conn.execute(
             "SELECT type, data FROM session_part WHERE message_id = ? ORDER BY ordinal",
@@ -330,6 +334,9 @@ def assistant_text_parts(conn: sqlite3.Connection, message_id: str, data: dict[s
     except sqlite3.Error:
         rows = []
     for r in rows:
+        if r["type"] == "tool":
+            has_tool_part = True
+            continue
         if r["type"] != "text":
             continue
         pdata = parse_json(r["data"], {}) or {}
@@ -342,7 +349,7 @@ def assistant_text_parts(conn: sqlite3.Connection, message_id: str, data: dict[s
                 text = p.get("text")
                 if isinstance(text, str) and text.strip():
                     parts.append(text)
-    return parts
+    return parts, has_tool_part
 
 
 def build_user_turn(
@@ -366,7 +373,11 @@ def build_user_turn(
     )
 
 
-def group_session_turns(conn: sqlite3.Connection, session_id: str) -> list[RawTurn]:
+def group_session_turns(
+    conn: sqlite3.Connection,
+    session_id: str,
+    include_commentary: bool = False,
+) -> list[RawTurn]:
     msg_rows = conn.execute(
         """
         SELECT id, type, seq, time_created, data
@@ -386,15 +397,26 @@ def group_session_turns(conn: sqlite3.Connection, session_id: str) -> list[RawTu
             raw_turns.append(cur)
         elif mtype == "assistant" and cur is not None:
             data = parse_json(row["data"], {}) or {}
-            texts = assistant_text_parts(conn, row["id"], data)
+            texts, has_tool_part = assistant_text_parts(conn, row["id"], data)
             if not texts:
+                continue
+            finish = str(data.get("finish") or data.get("finishReason") or "").lower()
+            is_commentary = finish in ("tool-calls", "tool_calls") or has_tool_part
+            if not include_commentary and is_commentary:
                 continue
             agent = data.get("agent") or ""
             model = model_label(data.get("model"))
             msg_time = iso_from_ms(row["time_created"])
+            phase = "commentary" if is_commentary else "final_answer"
             for text in texts:
                 cur.assistant.append(
-                    {"time": msg_time, "agent": agent, "model": model, "text": text}
+                    {
+                        "time": msg_time,
+                        "agent": agent,
+                        "model": model,
+                        "phase": phase,
+                        "text": text,
+                    }
                 )
     return raw_turns
 
@@ -403,6 +425,7 @@ def extract_conversation(
     session_id: str | None,
     title: str | None,
     db_path: Path,
+    include_commentary: bool = False,
 ) -> tuple[ExtractedConversation | None, list[dict[str, Any]] | None]:
     """Extract an OpenCode session. Returns (conversation, None) or (None, candidates)."""
     if not session_id and not title:
@@ -422,7 +445,9 @@ def extract_conversation(
                 return None, matches
             session = matches[0]
 
-        raw_turns = group_session_turns(conn, session["id"])
+        raw_turns = group_session_turns(
+            conn, session["id"], include_commentary=include_commentary
+        )
         raw_title = (session.get("title") or "").strip()
         suggested = sanitize_filename(raw_title) if raw_title.lower() not in UNTITLED_TITLES else ""
 
