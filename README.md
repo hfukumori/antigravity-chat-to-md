@@ -6,16 +6,8 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
 
 ## Features
 
-- **Multi-Agent Support (Antigravity, OpenCode, Codex & Claude Code)**
-  - Uses a modular source-adapter architecture (`scripts/sources/antigravity.py`, `scripts/sources/opencode.py`, `scripts/sources/codex.py`, `scripts/sources/claude.py`) behind a single zero-dependency CLI (`scripts/extract.py`) with automatic source detection.
-  - Supports **Codex** and **Claude Code** across Desktop App, VS Code extension, and CLI via their shared local JSONL logs (`~/.codex/sessions/` and `~/.claude/projects/`).
-  - **Final-answer-only by default (all agents):** Omits intermediate tool-step commentary/progress messages across Antigravity, OpenCode, Codex, and Claude Code by default (pass `--include-commentary` to include them).
-  - Reads OpenCode's SQLite database (`opencode.db`) strictly **read-only** (`mode=ro`, with automatic temporary-copy fallback when WAL-locked).
 - **Full Transcript (`<chat-name>_full.md`)**
-  - Chronological User/Assistant turns (`Turn 1` – `Turn N`) with raw tool logs, internal reasoning traces, internal system messages, archive requests, and `[nolog]` / `[meta]` turns automatically excluded.
-  - Phase-based **Table of Contents** with collapsible `<details>` prompt lists linked to `#turn-NNN` anchors.
-  - **Code Index** (included only when implementation code is present): a collapsible 3-column table linking to the latest version of each code snippet (`#code-tXXX-YY`).
-  - Preserves original wording and code verbatim.
+  - Chronological User/Assistant turns preserving wording and code verbatim, with phase-based collapsible TOC (`#turn-NNN`), latest-only Code Index (`#code-tXXX-YY`), and automatic exclusion of tool logs, reasoning, archive requests, and `[nolog]`/`[meta]` turns.
 
   > <a href="./assets/screenshot_full_toc_en.png"><img src="./assets/screenshot_full_toc_en.png" alt="Full transcript table of contents and collapsible prompt list" height="200" style="height:auto; max-height:200px;"></a>
 
@@ -25,24 +17,25 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
   > <a href="./assets/screenshot_summary_en.png"><img src="./assets/screenshot_summary_en.png" alt="Structured summary" height="200" style="height:auto; max-height:200px;"></a>
 
 - **Portable Media & Attachments (`<chat-name>_files/`)**
-  - Copies referenced, attached, generated, inline Base64, and database BLOB images/files alongside the Markdown with turn-numbered filenames (e.g., `turn_033_01_IMG_0421.png`).
-  - Renders clickable side-by-side thumbnails capped at `200px` height in the body and `100px` in the TOC (using `max-height` to avoid upscaling in local previews, with `height` fallback for GitHub).
+  - Copies referenced, generated, inline Base64, and DB BLOB files alongside the Markdown (`turn_NNN_XX_...`) and renders clickable thumbnails (`200px` body / `100px` TOC).
 
   > <a href="./assets/screenshot_body_image_en.png"><img src="./assets/screenshot_body_image_en.png" alt="Turn with embedded image thumbnail" height="200" style="height:auto; max-height:200px;"></a>
 
 - **Index File (`INDEX.md`)**
-  - Automatically creates and maintains `INDEX.md` inside the output directory (`chats/INDEX.md`) by default. When updating an existing `INDEX.md`, your manual section layout is preserved.
+  - Automatically creates and updates `chats/INDEX.md` by default while preserving your manual section layout.
 
   > <a href="./assets/screenshot_index_en.png"><img src="./assets/screenshot_index_en.png" alt="Chat archive index (INDEX.md)" height="200" style="height:auto; max-height:200px;"></a>
 
 - **KaTeX / LaTeX Normalization**
-  - Aligns indentation and ensures surrounding blank lines on all `$$ ... $$` display math blocks to prevent KaTeX parse errors inside lists.
+  - Aligns indentation and surrounding blank lines on all `$$ ... $$` display math blocks to prevent KaTeX parse errors.
 - **Incremental Updates**
-  - Appends only new turns since the last archive while preserving existing body text and manual edits (including completing an open last turn if archived mid-response).
+  - Appends only new turns while preserving existing text and manual edits (including completing an open last turn).
 - **Language-Aware Output**
   - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
 - **External Markdown Chat Log Import**
-  - Also accepts externally exported Markdown chat log files and reformats them into the same `_full.md` archive structure (with phase-based TOC, collapsible prompt lists, anchors, KaTeX normalization, and optional `_summary.md`) while preserving the original text verbatim.
+  - Reformats externally exported Markdown chat logs into the same `_full.md` / `_summary.md` archive structure verbatim.
+- **Multi-Agent Support (Antigravity, OpenCode, Codex & Claude Code)**
+  - Modular zero-dependency adapters (`scripts/sources/`) with auto-detection across Desktop App / IDE / CLI, final-answer-only default (`--include-commentary` optional), and strictly read-only OpenCode SQLite access.
 
 ## Requirements
 
