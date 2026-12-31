@@ -25,6 +25,7 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
+from markdown_utils import normalize_latex_delimiters  # noqa: E402
 from sources import (  # noqa: E402
     IMAGE_EXTS,
     ExtractedConversation,
@@ -443,14 +444,20 @@ def collect_returned_turns(
                 copied_files += 1
             attachments.append(att)
 
+        normalized_assistant = [
+            {**msg, "text": normalize_latex_delimiters(msg["text"])}
+            if isinstance(msg.get("text"), str)
+            else msg
+            for msg in rt.assistant
+        ]
         returned_turns.append(
             {
                 "turn": turn_num,
                 "raw_turn": rt.raw_turn,
                 "user_time": rt.user_time,
-                "user_text": rt.user_text,
+                "user_text": normalize_latex_delimiters(rt.user_text),
                 "attachments": attachments,
-                "assistant": rt.assistant,
+                "assistant": normalized_assistant,
             }
         )
     return returned_turns, copied_files, missing_files

@@ -19,7 +19,18 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
 
-FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})")
+# Ensure sibling scripts/ modules are importable regardless of cwd.
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from markdown_utils import (  # noqa: E402
+    LEGACY_DISPLAY_MATH_RE,
+    LEGACY_INLINE_MATH_RE,
+    split_code_fence_mask,
+    strip_inline_code,
+)
+
 ANCHOR_RE = re.compile(r'<a\s+id="([^"]+)"\s*>\s*</a>')
 MD_LINK_RE = re.compile(r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_HREF_RE = re.compile(r'<a\s+[^>]*href="([^"]+)"')
@@ -41,13 +52,6 @@ class CheckContext:
     warnings: list[str]
 
 
-INLINE_CODE_RE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
-
-
-def strip_inline_code(line: str) -> str:
-    return INLINE_CODE_RE.sub("", line)
-
-
 def is_external_url(target: str) -> bool:
     return bool(re.match(r"^(https?://|mailto:|file://|data:|tel:)", target, re.I))
 
@@ -61,34 +65,6 @@ def check_path_exists(resolved: Path) -> str:
         return "unreadable"
     except OSError:
         return "missing"
-
-
-def split_code_fence_mask(lines: list[str]) -> list[bool]:
-    """Return a boolean mask: True if line is inside a fenced code block."""
-    in_fence = False
-    fence_char = ""
-    fence_len = 0
-    mask: list[bool] = []
-    for line in lines:
-        m = FENCE_RE.match(line)
-        if not in_fence:
-            if m:
-                in_fence = True
-                fence_char = m.group(2)[0]
-                fence_len = len(m.group(2))
-                mask.append(True)
-            else:
-                mask.append(False)
-        else:
-            mask.append(True)
-            if (
-                m
-                and m.group(2)[0] == fence_char
-                and len(m.group(2)) >= fence_len
-                and not line[m.end() :].strip()
-            ):
-                in_fence = False
-    return mask
 
 
 def verify_relative_target(
@@ -383,6 +359,34 @@ def check_anchor_links(
         errors.append(f"{md_name}: turn anchor(s) not linked in TOC -> {preview}{suffix}")
 
 
+def check_legacy_math_delimiters(
+    md_name: str,
+    lines: list[str],
+    fence_mask: list[bool],
+    errors: list[str],
+) -> None:
+    """Detect unnormalized LaTeX \\(...\\) or \\[...\\] delimiters outside code and $$ blocks."""
+    in_math = False
+    for idx, line in enumerate(lines, 1):
+        if fence_mask[idx - 1]:
+            continue
+        stripped = line.strip()
+        if stripped == "$$":
+            in_math = not in_math
+            continue
+        if in_math:
+            continue
+        clean = strip_inline_code(line)
+        if LEGACY_INLINE_MATH_RE.search(clean):
+            errors.append(
+                f"{md_name}:{idx}: unnormalized LaTeX inline math '\\(...\\)' (convert to '$...$')"
+            )
+        if LEGACY_DISPLAY_MATH_RE.search(clean):
+            errors.append(
+                f"{md_name}:{idx}: unnormalized LaTeX display math '\\[...\\]' (convert to '$$...$$')"
+            )
+
+
 def verify_full(full_md: Path, errors: list[str], warnings: list[str]) -> dict[str, Any]:
     lines = full_md.read_text(encoding="utf-8").splitlines()
     fence_mask = split_code_fence_mask(lines)
@@ -393,6 +397,7 @@ def verify_full(full_md: Path, errors: list[str], warnings: list[str]) -> dict[s
     rel_count, internal_links = check_relative_links(ctx, lines, fence_mask, check_img_height=True)
     check_anchor_links(full_md.name, anchors, internal_links, errors)
     math_blocks = check_katex_blocks(full_md, lines, fence_mask, errors)
+    check_legacy_math_delimiters(full_md.name, lines, fence_mask, errors)
 
     return {
         "file": str(full_md),
@@ -411,6 +416,7 @@ def verify_aux(md_path: Path, errors: list[str], warnings: list[str]) -> dict[st
     ctx = CheckContext(md_path=md_path, errors=errors, warnings=warnings)
     rel_count, _ = check_relative_links(ctx, lines, fence_mask)
     math_blocks = check_katex_blocks(md_path, lines, fence_mask, errors)
+    check_legacy_math_delimiters(md_path.name, lines, fence_mask, errors)
     return {
         "file": str(md_path),
         "relative_links": rel_count,

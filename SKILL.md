@@ -114,6 +114,7 @@ Convert and incrementally update local Antigravity, OpenCode, Codex, or Claude C
   - For targets outside the archive directory, keep the original `file://` path intact (updating only the visible label when line numbers are present).
 
 ## 5. Math (LaTeX / KaTeX) Normalization
+- **Normalize LaTeX delimiters (`\(...\)` / `\[...\]`):** Outside fenced code blocks and inline code spans, convert `\(...\)` to `$...$` (trimming leading/trailing whitespace inside the delimiters, e.g. `\( e^x \)` → `$e^x$`, for GitHub/Obsidian compatibility) and `\[...\]` to `$$ ... $$`. `scripts/extract.py` performs this automatically; apply it manually when importing external Markdown logs (such as ChatGPT exports) or running without Python.
 - **Always validate display math blocks (`$$ ... $$`):** align the indentation of the opening `$$`, math body, and closing `$$`, and ensure blank lines immediately before and after the block (prevents `KaTeX parse error: Can't use function '$' in math mode`, especially inside lists).
 
 ## 6. Summary (`_summary.md`) Structure
@@ -136,7 +137,7 @@ If Python is unavailable, verify all of the following manually:
 - Zero missing or duplicated turns/messages.
 - Zero broken relative links to images, attachments, or from `INDEX.md`.
 - Zero broken internal anchors (`#phase-...`, `#turn-...`, `#code-...`), and every `turn-NNN` anchor in the body is linked from the Table of Contents.
-- Consistent indentation and surrounding blank lines on every `$$` display math block.
+- Consistent indentation and surrounding blank lines on every `$$` display math block, and no unnormalized `\(...\)` or `\[...\]` math delimiters outside code blocks.
 
 ## 9. Incremental Update Rules
 When target files already exist, **preserve all existing body text and manual user edits**; extract and append only the turns added after the last archived turn. For every incremental update, make sure **all** of the following are updated—do not just append raw text to the bottom:
