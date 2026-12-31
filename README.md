@@ -26,16 +26,12 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
 
   > <a href="./assets/screenshot_index_en.png"><img src="./assets/screenshot_index_en.png" alt="Chat archive index (INDEX.md)" height="200" style="height:auto; max-height:200px;"></a>
 
-- **KaTeX / LaTeX Normalization**
-  - Converts `\(...\)` / `\[...\]` delimiters (common in ChatGPT/Codex) to `$...$` / `$$...$$` outside code blocks and aligns indentation and blank lines on all `$$ ... $$` blocks.
-- **Incremental Updates**
-  - Appends only new turns while preserving existing text and manual edits (including completing an open last turn).
-- **Language-Aware Output**
-  - Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
-- **External Markdown Chat Log Import**
-  - Reformats externally exported Markdown chat logs into the same `_full.md` / `_summary.md` archive structure verbatim.
-- **Multi-Agent Support (Antigravity, OpenCode, Codex & Claude Code)**
-  - Modular zero-dependency adapters (`scripts/sources/`) with auto-detection across Desktop App / IDE / CLI, final-answer-only default (`--include-commentary` optional), and strictly read-only OpenCode SQLite access.
+- **Other Features**
+  - **KaTeX / LaTeX Normalization:** Converts `\(...\)` / `\[...\]` delimiters (common in ChatGPT/Codex) to `$...$` / `$$...$$` outside code blocks and aligns indentation and blank lines on all `$$ ... $$` blocks.
+  - **Incremental Updates:** Appends only new turns while preserving existing text and manual edits (including completing an open last turn).
+  - **Language-Aware Output:** Matches headings, labels, and summaries to the language of the source conversation (e.g., English or Japanese).
+  - **External Markdown Chat Log Import:** Reformats externally exported Markdown chat logs into the same `_full.md` / `_summary.md` archive structure verbatim.
+  - **Multi-Agent Support (Antigravity, OpenCode, Codex & Claude Code):** Modular zero-dependency adapters (`scripts/sources/`) with auto-detection across Desktop App / IDE / CLI, final-answer-only default (`--include-commentary` optional), and strictly read-only OpenCode SQLite access.
 
 ## Requirements
 
