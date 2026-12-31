@@ -2,12 +2,12 @@ English | [日本語](./README.ja.md)
 
 # chat-to-md
 
-A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude Code** (Desktop App / VS Code Extension / CLI) that converts and incrementally updates local conversation transcripts into structured, portable Markdown archives.
+A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude Code** that converts conversation logs into structured, portable Markdown archives.
 
 ## Features
 
 - **Full Transcript (`<chat-name>_full.md`)**
-  - Chronological User/Assistant turns preserving wording and code verbatim, with phase-based collapsible TOC (`#turn-NNN`), Code Index (`#code-tXXX-YY`), and automatic exclusion of tool logs, reasoning, archive requests, and `[nolog]`/`[meta]` turns.
+  - Chronological User/Assistant turns preserving wording and code verbatim, with phase-based collapsible TOC, Code Index, and automatic exclusion of tool logs, reasoning, and archive requests.
 
   > <a href="./assets/screenshot_full_toc_en.png"><img src="./assets/screenshot_full_toc_en.png" alt="Full transcript table of contents and collapsible prompt list" height="200" style="height:auto; max-height:200px;"></a>
 
@@ -17,7 +17,7 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
   > <a href="./assets/screenshot_summary_en.png"><img src="./assets/screenshot_summary_en.png" alt="Structured summary" height="200" style="height:auto; max-height:200px;"></a>
 
 - **Portable Media & Attachments (`<chat-name>_files/`)**
-  - Copies referenced, generated, inline Base64, and DB BLOB files alongside the Markdown (`turn_NNN_XX_...`) and renders clickable thumbnails (`200px` body / `100px` TOC).
+  - Copies referenced, generated, inline Base64, and DB BLOB files alongside the Markdown with turn-numbered filenames and renders clickable thumbnails.
 
   > <a href="./assets/screenshot_body_image_en.png"><img src="./assets/screenshot_body_image_en.png" alt="Turn with embedded image thumbnail" height="200" style="height:auto; max-height:200px;"></a>
 

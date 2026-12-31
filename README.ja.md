@@ -2,12 +2,12 @@
 
 # chat-to-md
 
-**Antigravity**・**OpenCode**・**Codex**・**Claude Code**（デスクトップアプリ / VS Code 拡張 / CLI）のローカル会話トランスクリプトを、閲覧・再利用しやすい Markdown アーカイブへ変換・差分更新するためのマルチエージェント対応スキルです。
+**Antigravity**・**OpenCode**・**Codex**・**Claude Code** の会話ログを、閲覧・再利用しやすい Markdown アーカイブへ変換するマルチエージェント対応スキルです。
 
 ## 主な機能
 
 - **全文ログ（`<チャット名>_full.md`）**
-  - ツールログ・内部思考・アーカイブ依頼・`[nolog]`/`[meta]` 発言を除外し、原文とコードを保った時系列ログをフェーズ別折り畳み目次（`#turn-NNN`）と提示コード一覧（`#code-tXXX-YY`）付きで生成します。
+  - ツールログ・内部思考・アーカイブ依頼などの発言を除外し、原文とコードを保った時系列ログをフェーズ別折り畳み目次と提示コード一覧付きで生成します。
 
   > <a href="./assets/screenshot_full_toc_ja.jpg"><img src="./assets/screenshot_full_toc_ja.jpg" alt="全文ログの目次と折り畳み質問一覧" height="200" style="height:auto; max-height:200px;"></a>
 
@@ -17,7 +17,7 @@
   > <a href="./assets/screenshot_summary_ja.png"><img src="./assets/screenshot_summary_ja.png" alt="構造化サマリー" height="200" style="height:auto; max-height:200px;"></a>
 
 - **画像・添付ファイルの同梱（`<チャット名>_files/`）**
-  - 添付・生成・Base64・DB BLOB の画像やファイルをターン番号付き（`turn_NNN_XX_...`）で同梱し、クリックで原寸が開くサムネイル（本文 `200px` / 目次 `100px`）で表示します。
+  - 添付・生成・Base64・DB BLOB の画像やファイルをターン番号付きで同梱し、クリックで原寸が開くサムネイルで表示します。
 
   > <a href="./assets/screenshot_body_image_ja.jpg"><img src="./assets/screenshot_body_image_ja.jpg" alt="画像サムネイル付き本文ターン" height="200" style="height:auto; max-height:200px;"></a>
 
