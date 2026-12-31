@@ -7,7 +7,7 @@
 ## 主な機能
 
 - **全文ログ（`<チャット名>_full.md`）**
-  - ツールログ・内部思考・アーカイブ依頼・`[nolog]`/`[meta]` 発言を除外し、原文とコードを保った時系列ログをフェーズ別折り畳み目次（`#turn-NNN`）と最新版の提示コード一覧（`#code-tXXX-YY`）付きで生成します。
+  - ツールログ・内部思考・アーカイブ依頼・`[nolog]`/`[meta]` 発言を除外し、原文とコードを保った時系列ログをフェーズ別折り畳み目次（`#turn-NNN`）と提示コード一覧（`#code-tXXX-YY`）付きで生成します。
 
   > <a href="./assets/screenshot_full_toc_ja.jpg"><img src="./assets/screenshot_full_toc_ja.jpg" alt="全文ログの目次と折り畳み質問一覧" height="200" style="height:auto; max-height:200px;"></a>
 

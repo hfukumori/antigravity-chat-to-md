@@ -7,7 +7,7 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
 ## Features
 
 - **Full Transcript (`<chat-name>_full.md`)**
-  - Chronological User/Assistant turns preserving wording and code verbatim, with phase-based collapsible TOC (`#turn-NNN`), latest-only Code Index (`#code-tXXX-YY`), and automatic exclusion of tool logs, reasoning, archive requests, and `[nolog]`/`[meta]` turns.
+  - Chronological User/Assistant turns preserving wording and code verbatim, with phase-based collapsible TOC (`#turn-NNN`), Code Index (`#code-tXXX-YY`), and automatic exclusion of tool logs, reasoning, archive requests, and `[nolog]`/`[meta]` turns.
 
   > <a href="./assets/screenshot_full_toc_en.png"><img src="./assets/screenshot_full_toc_en.png" alt="Full transcript table of contents and collapsible prompt list" height="200" style="height:auto; max-height:200px;"></a>
 
