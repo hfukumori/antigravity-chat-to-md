@@ -48,7 +48,7 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
 
 Paste this prompt into **Antigravity**, **OpenCode** *(switch to **Build mode** first)*, **Codex**, or **Claude Code**:
 
-> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` following the installation paths in its `README.md`."*
+> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into this agent's global skills directory, following the paths in its `README.md`."*
 
 ### Option 2: Manual CLI
 

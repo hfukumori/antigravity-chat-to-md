@@ -48,7 +48,7 @@
 
 **Antigravity**・**OpenCode** *（先に **Build モード** へ切替）*・**Codex**・**Claude Code** のチャット上でそのまま依頼します。
 
-> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルを `README.md` 記載の方法でインストールして」
+> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルを、`README.md` 記載のこのエージェント用のグローバルスキルディレクトリへインストールして」
 
 ### 方法 2: 手動（CLI）
 
