@@ -44,105 +44,47 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
 
 ## Installation
 
-### Antigravity
+### Option 1: Install via your AI agent (Recommended)
 
-#### Option 1: Install via Antigravity (Recommended)
+Paste this prompt into **Antigravity**, **OpenCode** *(switch to **Build mode** first)*, **Codex**, or **Claude Code**:
 
-Paste this prompt into Antigravity:
+> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` following the installation paths in its `README.md`."*
 
-> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into my global skills directory (`~/.gemini/config/skills/chat-to-md`)."*
+### Option 2: Manual CLI
 
-#### Option 2: Manual CLI
+Clone this repository into your agent's global skills directory:
 
-**macOS / Linux:**
-
-```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.gemini/config/skills/chat-to-md
-```
-
-**Windows (PowerShell):**
-
-```powershell
-git clone https://github.com/hfukumori/chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
-```
-
-### OpenCode
-
-#### Option 1: Install via OpenCode (Recommended)
-
-Switch OpenCode to **Build mode** and paste this prompt:
-
-> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into my global skills directory (`~/.config/opencode/skills/chat-to-md`)."*
-
-#### Option 2: Manual CLI
-
-**macOS / Linux:**
+| Agent | Global skills directory (macOS / Linux) | Windows (PowerShell) |
+| :--- | :--- | :--- |
+| **Antigravity** | `~/.gemini/config/skills/chat-to-md` | `$env:USERPROFILE\.gemini\config\skills\chat-to-md` |
+| **OpenCode** | `~/.config/opencode/skills/chat-to-md` | `$env:USERPROFILE\.config\opencode\skills\chat-to-md` |
+| **Codex** | `~/.codex/skills/chat-to-md` | `$env:USERPROFILE\.codex\skills\chat-to-md` |
+| **Claude Code** | `~/.claude/skills/chat-to-md` | `$env:USERPROFILE\.claude\skills\chat-to-md` |
 
 ```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.config/opencode/skills/chat-to-md
+# Example: replace <target-dir> with the path from the table above
+git clone https://github.com/hfukumori/chat-to-md.git <target-dir>
 ```
 
-*(If you already installed it for Antigravity, you can also symlink it so a single `git pull` updates both:)*
+*(Using multiple agents on macOS / Linux? Clone once and symlink the others so a single `git pull` updates all of them:)*
 
 ```bash
-mkdir -p ~/.config/opencode/skills
+# Run only the line(s) for the additional agent(s) you use (e.g., sharing an Antigravity install):
+
+# Also use in OpenCode
 ln -s ~/.gemini/config/skills/chat-to-md ~/.config/opencode/skills/chat-to-md
-```
 
-### Codex (Desktop App / CLI)
-
-#### Option 1: Install via Codex (Recommended)
-
-Paste this prompt into Codex:
-
-> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into my global skills directory (`~/.codex/skills/chat-to-md`)."*
-
-#### Option 2: Manual CLI
-
-**macOS / Linux:**
-
-```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.codex/skills/chat-to-md
-```
-
-*(If you already installed it for Antigravity, you can symlink it so a single `git pull` updates all agents:)*
-
-```bash
-mkdir -p ~/.codex/skills
+# Also use in Codex
 ln -s ~/.gemini/config/skills/chat-to-md ~/.codex/skills/chat-to-md
-```
 
-### Claude Code (Desktop App / CLI)
-
-#### Option 1: Install via Claude Code (Recommended)
-
-Paste this prompt into Claude Code:
-
-> *"Install the `chat-to-md` skill from `https://github.com/hfukumori/chat-to-md` into my global skills directory (`~/.claude/skills/chat-to-md`)."*
-
-#### Option 2: Manual CLI
-
-**macOS / Linux:**
-
-```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.claude/skills/chat-to-md
-```
-
-*(If you already installed it for Antigravity, you can symlink it so a single `git pull` updates all agents:)*
-
-```bash
-mkdir -p ~/.claude/skills
+# Also use in Claude Code
 ln -s ~/.gemini/config/skills/chat-to-md ~/.claude/skills/chat-to-md
 ```
 
 ### Updating
 
 ```bash
-git -C ~/.gemini/config/skills/chat-to-md pull
-# or for standalone OpenCode / Codex / Claude Code installs:
-git -C ~/.config/opencode/skills/chat-to-md pull
-git -C ~/.codex/skills/chat-to-md pull
-git -C ~/.claude/skills/chat-to-md pull
+git -C <target-dir> pull
 ```
 
 ## Usage

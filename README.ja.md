@@ -44,105 +44,47 @@
 
 ## インストール
 
-### Antigravity
+### 方法 1: エージェントから直接インストール（おすすめ）
 
-#### 方法 1: Antigravity から直接インストール（おすすめ）
+**Antigravity**・**OpenCode** *（先に **Build モード** へ切替）*・**Codex**・**Claude Code** のチャット上でそのまま依頼します。
 
-チャット上でそのまま依頼します。
+> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルを `README.md` 記載の方法でインストールして」
 
-> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.gemini/config/skills/chat-to-md`）にインストールして」
+### 方法 2: 手動（CLI）
 
-#### 方法 2: 手動（CLI）
+お使いのエージェントのグローバルスキルディレクトリへ `git clone` します。
 
-**macOS / Linux:**
-
-```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.gemini/config/skills/chat-to-md
-```
-
-**Windows（PowerShell）:**
-
-```powershell
-git clone https://github.com/hfukumori/chat-to-md.git "$env:USERPROFILE\.gemini\config\skills\chat-to-md"
-```
-
-### OpenCode
-
-#### 方法 1: OpenCode から直接インストール（おすすめ）
-
-OpenCode を **Build モード** にして、チャット上でそのまま依頼します。
-
-> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.config/opencode/skills/chat-to-md`）にインストールして」
-
-#### 方法 2: 手動（CLI）
-
-**macOS / Linux:**
+| エージェント | グローバルスキルディレクトリ（macOS / Linux） | Windows（PowerShell） |
+| :--- | :--- | :--- |
+| **Antigravity** | `~/.gemini/config/skills/chat-to-md` | `$env:USERPROFILE\.gemini\config\skills\chat-to-md` |
+| **OpenCode** | `~/.config/opencode/skills/chat-to-md` | `$env:USERPROFILE\.config\opencode\skills\chat-to-md` |
+| **Codex** | `~/.codex/skills/chat-to-md` | `$env:USERPROFILE\.codex\skills\chat-to-md` |
+| **Claude Code** | `~/.claude/skills/chat-to-md` | `$env:USERPROFILE\.claude\skills\chat-to-md` |
 
 ```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.config/opencode/skills/chat-to-md
+# <target-dir> を上の表のパスに置き換えて実行
+git clone https://github.com/hfukumori/chat-to-md.git <target-dir>
 ```
 
-*（すでに Antigravity 用にインストールしている場合、シンボリックリンクにしておくと1回の `git pull` で両方を同時に更新できます）*
+*（macOS / Linux で複数エージェントを併用している場合、1 か所に clone して他をシンボリックリンクにしておくと、1 回の `git pull` でまとめて更新できます）*
 
 ```bash
-mkdir -p ~/.config/opencode/skills
+# 併用するエージェントの行だけ実行してください（例: Antigravity を実体にして共有する場合）
+
+# OpenCode でも使う場合
 ln -s ~/.gemini/config/skills/chat-to-md ~/.config/opencode/skills/chat-to-md
-```
 
-### Codex（デスクトップアプリ / CLI）
-
-#### 方法 1: Codex から直接インストール（おすすめ）
-
-チャット上でそのまま依頼します。
-
-> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.codex/skills/chat-to-md`）にインストールして」
-
-#### 方法 2: 手動（CLI）
-
-**macOS / Linux:**
-
-```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.codex/skills/chat-to-md
-```
-
-*（すでに Antigravity 用にインストールしている場合、シンボリックリンクにしておくと1回の `git pull` でまとめて更新できます）*
-
-```bash
-mkdir -p ~/.codex/skills
+# Codex でも使う場合
 ln -s ~/.gemini/config/skills/chat-to-md ~/.codex/skills/chat-to-md
-```
 
-### Claude Code（デスクトップアプリ / CLI）
-
-#### 方法 1: Claude Code から直接インストール（おすすめ）
-
-チャット上でそのまま依頼します。
-
-> 「`https://github.com/hfukumori/chat-to-md` から `chat-to-md` スキルをグローバルスキルディレクトリ（`~/.claude/skills/chat-to-md`）にインストールして」
-
-#### 方法 2: 手動（CLI）
-
-**macOS / Linux:**
-
-```bash
-git clone https://github.com/hfukumori/chat-to-md.git ~/.claude/skills/chat-to-md
-```
-
-*（すでに Antigravity 用にインストールしている場合、シンボリックリンクにしておくと1回の `git pull` でまとめて更新できます）*
-
-```bash
-mkdir -p ~/.claude/skills
+# Claude Code でも使う場合
 ln -s ~/.gemini/config/skills/chat-to-md ~/.claude/skills/chat-to-md
 ```
 
 ### アップデート
 
 ```bash
-git -C ~/.gemini/config/skills/chat-to-md pull
-# OpenCode / Codex / Claude Code 単体で clone した場合:
-git -C ~/.config/opencode/skills/chat-to-md pull
-git -C ~/.codex/skills/chat-to-md pull
-git -C ~/.claude/skills/chat-to-md pull
+git -C <target-dir> pull
 ```
 
 ## 使い方
