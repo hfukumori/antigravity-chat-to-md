@@ -81,7 +81,7 @@ Convert and incrementally update local Antigravity, OpenCode, Codex, or Claude C
   3. **Meta turns:** prompts discussing archiving or logging rules themselves (e.g., "exclude this turn from the log").
 
 ## 3. Full Log (`_full.md`) Structure
-1. **Header Metadata:** `Conversation ID` (UUID or `ses_...`), time span (start–end timestamps), total turn count, last updated date, and a relative link to `<chat-name>_summary.md`.
+1. **Header Metadata:** `Conversation ID` (UUID or `ses_...`), **Agent / Model** (`conversation.agent` and `conversation.models`, e.g., Antigravity (`model-a`), or comma-separated Codex (`model-a`, `model-b`) in order of appearance when switched mid-chat; omit if unavailable), time span (start–end timestamps), total turn count, last updated date, and a relative link to `<chat-name>_summary.md`.
 2. **Table of Contents (`## Table of Contents` / localized equivalent):**
    - List phase/section titles (e.g., `Phase 1`, `Phase 2`) as links to `#phase-...`.
    - Directly below each phase heading, place a collapsible `<details>` block containing only that phase's user prompts (e.g., `<summary>User Prompts (N)</summary>`).
@@ -118,7 +118,7 @@ Convert and incrementally update local Antigravity, OpenCode, Codex, or Claude C
 - **Always validate display math blocks (`$$ ... $$`):** align the indentation of the opening `$$`, math body, and closing `$$`, and ensure blank lines immediately before and after the block (prevents `KaTeX parse error: Can't use function '$' in math mode`, especially inside lists).
 
 ## 6. Summary (`_summary.md`) Structure
-- Metadata (`Conversation ID`, total turn count, last updated date, relative link to `_full.md`).
+- Metadata (`Conversation ID`, `Agent / Model` when available, total turn count, last updated date, relative link to `_full.md`).
 - Project/discussion overview, phase-by-phase timeline (with turn numbers), key concepts & pitfalls/lessons learned, and open issues / next steps.
 - Add cross-links to related chats or important files in `<chat-name>_files/` when relevant.
 
@@ -143,7 +143,7 @@ If Python is unavailable, verify all of the following manually:
 When target files already exist, **preserve all existing body text and manual user edits**; extract and append only the turns added after the last archived turn. For every incremental update, make sure **all** of the following are updated—do not just append raw text to the bottom:
 - **Open last turn (`archive.last_turn_open: true`):** If the previously archived last turn had no Assistant section yet, `scripts/extract.py` automatically re-extracts from `existing_last_turn - 1`. Do not duplicate the existing User prompt—append only the Assistant response to that turn, then append any subsequent new turns.
 - **Images & Attachments:** Copy every newly attached, generated, or referenced image/file from the appended turns into `<chat-name>_files/` (with `turn_NNN_XX_...` naming), and embed them in both the body (`height="200" style="height:auto; max-height:200px;"`) and the Table of Contents (`height="100" style="height:auto; max-height:100px;"`).
-- **Header Metadata:** Update the time span, total turn count, and last updated date in `_full.md`.
+- **Header Metadata:** Update the `Agent / Model` list (if a new model was used), time span, total turn count, and last updated date in `_full.md`.
 - **Table of Contents:** Add new phase heading(s) if the topic shifted, append every newly added turn (`#turn-NNN` links + `100px` thumbnails for turns with images) to the corresponding `<details>` prompt list, and update the prompt count in `<summary>`.
 - **Code Index & Math:** Update the Code Index (latest version only, if applicable) and normalize `$$ ... $$` display math blocks in the newly added turns.
 - **Summary, Index & Verification:** Update `_summary.md` (metadata, timeline, key takeaways, next steps) and `INDEX.md`, then re-run `scripts/verify.py` until it exits with `0`.

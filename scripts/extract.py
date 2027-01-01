@@ -39,6 +39,13 @@ from sources import claude as claude_source  # noqa: E402
 from sources import codex as codex_source  # noqa: E402
 from sources import opencode as oc_source  # noqa: E402
 
+AGENT_LABELS = {
+    "antigravity": "Antigravity",
+    "opencode": "OpenCode",
+    "codex": "Codex",
+    "claude": "Claude Code",
+}
+
 DEFAULT_EXCLUDE_TAGS = {
     "nolog",
     "meta",
@@ -525,6 +532,21 @@ def run_extraction(
     )
 
 
+def collect_models(kept: list[tuple[int, RawTurn]], fallback_model: Any = None) -> list[str]:
+    """Collect unique assistant model identifiers in order of first appearance."""
+    models: list[str] = []
+    seen: set[str] = set()
+    for _, rt in kept:
+        for msg in rt.assistant:
+            model = str(msg.get("model") or "").strip()
+            if model and model not in seen:
+                seen.add(model)
+                models.append(model)
+    if not models and isinstance(fallback_model, str) and fallback_model.strip():
+        models.append(fallback_model.strip())
+    return models
+
+
 def build_result_payload(
     extracted: ExtractedConversation,
     args: argparse.Namespace,
@@ -547,6 +569,8 @@ def build_result_payload(
     )
 
     conv_meta = dict(extracted.metadata)
+    conv_meta["agent"] = AGENT_LABELS.get(extracted.source, extracted.source)
+    conv_meta["models"] = collect_models(kept, conv_meta.get("model"))
     if kept:
         conv_meta.setdefault("created", kept[0][1].user_time)
         conv_meta.setdefault("updated", kept[-1][1].user_time)
