@@ -35,7 +35,7 @@
 
 ## 動作環境
 
-- **必須:** Antigravity、OpenCode、Codex、または Claude Code（デスクトップアプリ / CLI）。OpenCode で Python 不在時は `opencode session export` へフォールバックします。
+- **必須:** Antigravity、OpenCode、Codex、または Claude Code（デスクトップアプリ / CLI）。
 - **推奨:** **Python 3.9 以上**（標準ライブラリのみ・`pip install` や `uv` は不要）。Python が利用できる環境では、同梱の補助スクリプト（`scripts/extract.py` / `scripts/verify.py`）を自動で使用し、長い会話でも高速・省トークン・高精度に抽出と検証を行えます。
 
 ## インストール

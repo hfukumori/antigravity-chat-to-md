@@ -35,7 +35,7 @@ A multi-agent skill for **Antigravity**, **OpenCode**, **Codex**, and **Claude C
 
 ## Requirements
 
-- **Required:** Antigravity, OpenCode, Codex, or Claude Code (Desktop App / CLI). OpenCode falls back to `opencode session export` if Python is unavailable.
+- **Required:** Antigravity, OpenCode, Codex, or Claude Code (Desktop App / CLI).
 - **Recommended:** **Python 3.9+** (standard library only — no `pip install` or `uv` needed). When Python is available, the skill automatically uses the bundled `scripts/extract.py` and `scripts/verify.py` for faster, lower-token, deterministic extraction and verification on long conversations.
 
 ## Installation
